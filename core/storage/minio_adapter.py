@@ -2,12 +2,18 @@ import asyncio
 from typing import BinaryIO, Literal
 
 import boto3
+from boto3.s3.transfer import TransferConfig
 from botocore.client import Config
 from botocore.exceptions import ClientError
 
 from core.storage.interface import IStorageProvider
 from core.storage.tiering import StorageTier, resolve_storage_key
 from core.storage.url_builder import build_storage_public_url
+
+DEFAULT_TRANSFER_CONFIG = TransferConfig(
+    multipart_threshold=20 * 1024 * 1024,
+    multipart_chunksize=20 * 1024 * 1024,
+)
 
 
 class MinIOStorageAdapter(IStorageProvider):
@@ -50,7 +56,9 @@ class MinIOStorageAdapter(IStorageProvider):
         self, bucket: str, key: str, data: BinaryIO, extra_args: dict
     ) -> None:
         try:
-            self.client.upload_fileobj(data, bucket, key, ExtraArgs=extra_args)
+            self.client.upload_fileobj(
+                data, bucket, key, ExtraArgs=extra_args, Config=DEFAULT_TRANSFER_CONFIG
+            )
         except Exception as e:
             if "NoSuchBucket" in type(e).__name__ or "NoSuchBucket" in str(e):
                 try:
@@ -59,7 +67,13 @@ class MinIOStorageAdapter(IStorageProvider):
                     pass
                 if hasattr(data, "seek"):
                     data.seek(0)
-                self.client.upload_fileobj(data, bucket, key, ExtraArgs=extra_args)
+                self.client.upload_fileobj(
+                    data,
+                    bucket,
+                    key,
+                    ExtraArgs=extra_args,
+                    Config=DEFAULT_TRANSFER_CONFIG,
+                )
             else:
                 raise
 

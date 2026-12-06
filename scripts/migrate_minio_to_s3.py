@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import io
 import mimetypes
 import os
 import sys
@@ -26,6 +27,7 @@ from typing import Any
 
 import asyncpg
 import boto3
+from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from loguru import logger
 
@@ -38,6 +40,11 @@ from core.storage.url_builder import build_storage_public_url
 
 MEETLY_ALLOWED_PREFIXES = frozenset({"workspaces", "projects", "meetings"})
 DEFAULT_SOURCE_BUCKETS = "ai-data-platform,meetly-dev,meetly-prod"
+MULTIPART_TRANSFER_CONFIG = TransferConfig(
+    multipart_threshold=20 * 1024 * 1024,
+    multipart_chunksize=20 * 1024 * 1024,
+    max_concurrency=4,
+)
 
 
 @dataclass(frozen=True)
@@ -176,11 +183,12 @@ def copy_single_object(
     body = resp["Body"].read()
     content_type = _resolve_mime_type(src.key, resp.get("ContentType") or head_ct)
 
-    target_s3.put_object(
-        Bucket=target_bucket,
-        Key=target_key,
-        Body=body,
-        ContentType=content_type,
+    target_s3.upload_fileobj(
+        io.BytesIO(body),
+        target_bucket,
+        target_key,
+        ExtraArgs={"ContentType": content_type},
+        Config=MULTIPART_TRANSFER_CONFIG,
     )
     return "uploaded", len(body)
 
