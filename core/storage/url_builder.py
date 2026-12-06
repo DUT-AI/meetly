@@ -1,3 +1,6 @@
+import urllib.parse
+
+
 def build_storage_public_url(
     uri_or_path: str,
     base_endpoint: str,
@@ -22,23 +25,27 @@ def build_storage_public_url(
     else:
         full_path = clean_path
 
+    encoded_path = urllib.parse.quote(full_path, safe="/")
     base = base_endpoint.rstrip("/")
-    return f"{base}/{full_path}"
+    return f"{base}/{encoded_path}"
 
 
 def parse_storage_uri(
     uri_or_path: str,
-    default_bucket: str = "meetly-uploads",
+    default_bucket: str = "meetly-dev",
 ) -> tuple[str, str]:
-    """Parse a stored URI or relative path into (bucket, key)."""
+    """Parse a stored full HTTP(S) URL, s3:// URI, or relative path into (bucket, key)."""
     if not uri_or_path:
         return default_bucket, ""
 
-    clean_path = uri_or_path.strip()
-    clean_path = clean_path.removeprefix("s3://")
-    clean_path = clean_path.lstrip("/")
+    raw = uri_or_path.strip()
+    if raw.startswith(("http://", "https://")):
+        parsed = urllib.parse.urlparse(raw)
+        clean_path = urllib.parse.unquote(parsed.path).lstrip("/")
+    else:
+        clean_path = urllib.parse.unquote(raw.removeprefix("s3://")).lstrip("/")
 
     parts = clean_path.split("/", 1)
-    if len(parts) == 2:
+    if len(parts) == 2 and parts[0] not in ("ssd", "hdd"):
         return parts[0], parts[1]
     return default_bucket, clean_path

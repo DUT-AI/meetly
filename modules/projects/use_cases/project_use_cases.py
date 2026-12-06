@@ -5,6 +5,7 @@ from typing import BinaryIO
 from core.config import s3_settings
 from core.exceptions import ForbiddenException, NotFoundException
 from core.storage.interface import IStorageProvider
+from core.storage.tiering import StorageTier
 from core.storage.url_builder import parse_storage_uri
 from modules.members.domain.interfaces import IMemberRepository
 from modules.projects.domain.interfaces import IProjectRepository
@@ -55,6 +56,7 @@ class CreateProjectUseCase:
                 key=key,
                 data=image_data,
                 content_type=content_type or "image/png",
+                tier=StorageTier.SSD,
             )
             image_url = self.storage_provider.build_public_url(image_url)
 
@@ -187,6 +189,7 @@ class UpdateProjectUseCase:
                 key=key,
                 data=image_data,
                 content_type=content_type or "image/png",
+                tier=StorageTier.SSD,
             )
             new_image_url = self.storage_provider.build_public_url(new_image_url)
 
