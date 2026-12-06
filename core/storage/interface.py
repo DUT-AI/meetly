@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import BinaryIO
 
+from core.storage.tiering import StorageTier
+
 
 class IStorageProvider(ABC):
     """Abstract interface for S3 / Object Storage Operations."""
@@ -12,8 +14,9 @@ class IStorageProvider(ABC):
         key: str,
         data: BinaryIO,
         content_type: str | None = None,
+        tier: StorageTier | str | None = None,
     ) -> str:
-        """Upload data stream to object storage and return relative URI (e.g. /{bucket}/{key})."""
+        """Upload data stream to object storage and return relative URI (e.g. /{bucket}/ssd/{key})."""
 
     @abstractmethod
     async def get_presigned_url(

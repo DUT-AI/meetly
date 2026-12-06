@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 
 from core.config import s3_settings
 from core.storage.interface import IStorageProvider
+from core.storage.tiering import infer_storage_tier, resolve_storage_key
 from core.utils.id_generator import generate_ulid
 from modules.assets.domain.entities import AssetEntity
 from modules.assets.domain.enums import AssetCategory, detect_category
@@ -68,8 +69,12 @@ class UploadAssetUseCase:
         safe_name = sanitize_filename(file_name)
         bucket = s3_settings.default_bucket
 
-        # 3. Construct clean storage key: workspaces/{ws_id}/{entity_type_lower}/{entity_id}/{asset_id}_{safe_name}
-        storage_key = f"workspaces/{workspace_id}/{entity_type.lower()}/{entity_id}/{asset_id}_{safe_name}"
+        # 3. Construct tiered storage key ({ssd|hdd}/workspaces/{ws_id}/{entity_type_lower}/{entity_id}/{asset_id}_{safe_name})
+        raw_key = f"workspaces/{workspace_id}/{entity_type.lower()}/{entity_id}/{asset_id}_{safe_name}"
+        tier = infer_storage_tier(
+            raw_key, content_type=mime_type, category=category.value
+        )
+        storage_key = resolve_storage_key(raw_key, tier=tier)
 
         # 4. Upload to Object Storage
         await self.storage_provider.upload(
@@ -77,6 +82,7 @@ class UploadAssetUseCase:
             key=storage_key,
             data=file_data,
             content_type=mime_type,
+            tier=tier,
         )
 
         now = datetime.now(UTC)

@@ -12,7 +12,7 @@ import { config } from './config';
 
 const client = new S3Client({
   endpoint: config.MINIO_ENDPOINT,
-  region: 'us-east-1',
+  region: config.S3_REGION,
   credentials: {
     accessKeyId: config.MINIO_ACCESS_KEY,
     secretAccessKey: config.MINIO_SECRET_KEY,
@@ -29,7 +29,7 @@ async function listMeetings() {
     const response = await client.send(
       new ListObjectsV2Command({
         Bucket: bucket,
-        Prefix: 'meetings/',
+        Prefix: 'hdd/meetings/',
       })
     );
 
@@ -41,7 +41,7 @@ async function listMeetings() {
     const meetingMap = new Map<string, { size: number; files: string[] }>();
     for (const item of response.Contents) {
       if (!item.Key) continue;
-      const parts = item.Key.split('/');
+      const parts = item.Key.replace(/^(hdd|ssd)\//, '').split('/');
       const meetingId = parts[1];
       if (!meetingId) continue;
 
@@ -68,8 +68,8 @@ async function listMeetings() {
 }
 
 async function downloadMeeting(meetingId: string, outputDir: string = './downloads') {
-  const audioKey = `meetings/${meetingId}/audio.mp3`;
-  const metadataKey = `meetings/${meetingId}/metadata.json`;
+  const audioKey = `hdd/meetings/${meetingId}/audio.mp3`;
+  const metadataKey = `hdd/meetings/${meetingId}/metadata.json`;
 
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
@@ -128,12 +128,12 @@ async function deleteMeeting(meetingId: string) {
     const listRes = await client.send(
       new ListObjectsV2Command({
         Bucket: bucket,
-        Prefix: `meetings/${meetingId}/`,
+        Prefix: `hdd/meetings/${meetingId}/`,
       })
     );
 
     if (!listRes.Contents || listRes.Contents.length === 0) {
-      console.log(`No files found under 'meetings/${meetingId}/'.`);
+      console.log(`No files found under 'hdd/meetings/${meetingId}/'.`);
       return;
     }
 

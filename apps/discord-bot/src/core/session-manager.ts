@@ -160,15 +160,21 @@ export class SessionManager {
         speakers,
       });
 
-      // 3. Upload MP3 and Metadata to MinIO
-      const audioS3Key = `meetings/${session.meetingId}/audio.mp3`;
-      const metadataS3Key = `meetings/${session.meetingId}/metadata.json`;
+      // 3. Upload MP3 and Metadata to tiered S3 (HDD)
+      const audioS3Key = `hdd/meetings/${session.meetingId}/audio.mp3`;
+      const metadataS3Key = `hdd/meetings/${session.meetingId}/metadata.json`;
 
-      const audioUpload = await storageClient.uploadFile(mixResult.outputFilePath, audioS3Key, 'audio/mpeg');
+      const audioUpload = await storageClient.uploadFile(
+        mixResult.outputFilePath,
+        audioS3Key,
+        'audio/mpeg',
+        'hdd'
+      );
       const metadataUpload = await storageClient.uploadFile(
         mixResult.metadataFilePath,
         metadataS3Key,
-        'application/json'
+        'application/json',
+        'hdd'
       );
 
       return {

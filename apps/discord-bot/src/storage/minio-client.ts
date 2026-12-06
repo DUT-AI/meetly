@@ -11,6 +11,16 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import fs from 'fs';
 import { config } from '../config';
 
+export type StorageTier = 'ssd' | 'hdd';
+
+export function resolveStorageKey(key: string, tier: StorageTier = 'hdd'): string {
+  const clean = key.trim().replace(/^\/+/, '');
+  if (clean.startsWith('ssd/') || clean.startsWith('hdd/')) {
+    return clean;
+  }
+  return `${tier}/${clean}`;
+}
+
 export class MinioStorageClient {
   private client: S3Client;
   private bucket: string;
@@ -19,12 +29,12 @@ export class MinioStorageClient {
     this.bucket = config.MINIO_BUCKET;
     this.client = new S3Client({
       endpoint: config.MINIO_ENDPOINT,
-      region: 'us-east-1',
+      region: config.S3_REGION,
       credentials: {
         accessKeyId: config.MINIO_ACCESS_KEY,
         secretAccessKey: config.MINIO_SECRET_KEY,
       },
-      forcePathStyle: true, // Crucial for MinIO compatibility
+      forcePathStyle: true,
       tls: config.MINIO_USE_SSL,
     });
   }
@@ -35,7 +45,7 @@ export class MinioStorageClient {
   async ensureBucketExists(): Promise<void> {
     try {
       await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
-      console.log(`[Storage] MinIO bucket '${this.bucket}' is ready.`);
+      console.log(`[Storage] S3 bucket '${this.bucket}' is ready.`);
     } catch (err: any) {
       if (err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
         console.log(`[Storage] Bucket '${this.bucket}' not found. Attempting to create...`);
@@ -44,7 +54,6 @@ export class MinioStorageClient {
           console.log(`[Storage] Created bucket '${this.bucket}'.`);
         } catch (createErr: any) {
           console.warn(`[Storage] Could not auto-create bucket '${this.bucket}': ${createErr.message}`);
-          console.warn(`[Storage] Please ensure bucket '${this.bucket}' is created in MinIO Console / Web UI.`);
         }
       } else {
         console.warn(`[Storage] Could not verify bucket '${this.bucket}': ${err.message}`);
@@ -53,36 +62,34 @@ export class MinioStorageClient {
   }
 
   /**
-   * Uploads a localized audio file to MinIO.
-   * @param filePath Local path to finalized audio file
-   * @param s3Key Target S3 object key (e.g. meetings/{meetingId}/audio.mp3)
-   * @param contentType MIME type (default audio/mpeg)
+   * Uploads a localized file to tiered S3 storage (default: hdd/<key>).
    */
   async uploadFile(
     filePath: string,
     s3Key: string,
-    contentType: string = 'audio/mpeg'
+    contentType: string = 'audio/mpeg',
+    tier: StorageTier = 'hdd'
   ): Promise<{ s3Key: string; s3Uri: string; presignedUrl: string }> {
+    const finalKey = resolveStorageKey(s3Key, tier);
     const fileStream = fs.createReadStream(filePath);
     const stats = fs.statSync(filePath);
 
     const uploadCommand = new PutObjectCommand({
       Bucket: this.bucket,
-      Key: s3Key,
+      Key: finalKey,
       Body: fileStream,
       ContentLength: stats.size,
       ContentType: contentType,
     });
 
     await this.client.send(uploadCommand);
-    const s3Uri = `s3://${this.bucket}/${s3Key}`;
+    const s3Uri = `s3://${this.bucket}/${finalKey}`;
     console.log(`[Storage] Successfully uploaded ${stats.size} bytes to ${s3Uri}`);
 
-    // Generate a short-lived presigned URL for testing/playback only if explicitly enabled
     let presignedUrl = '';
     if (config.ENABLE_PREVIEW_URL) {
       try {
-        const getCommand = new GetObjectCommand({ Bucket: this.bucket, Key: s3Key });
+        const getCommand = new GetObjectCommand({ Bucket: this.bucket, Key: finalKey });
         presignedUrl = await getSignedUrl(this.client, getCommand, {
           expiresIn: config.PREVIEW_URL_EXPIRES_IN_SECONDS,
         });
@@ -91,37 +98,47 @@ export class MinioStorageClient {
       }
     }
 
-    return { s3Key, s3Uri, presignedUrl };
+    return { s3Key: finalKey, s3Uri, presignedUrl };
   }
 
   /**
-   * Deletes all objects belonging to a meeting under meetings/{meetingId}/
+   * Deletes all objects belonging to a meeting under hdd/meetings/{meetingId}/ (and legacy meetings/{meetingId}/).
    */
   async deleteMeeting(meetingId: string): Promise<number> {
-    const cleanId = meetingId.trim().replace(/^meetings\//, '').replace(/\/.*$/, '');
-    const prefix = `meetings/${cleanId}/`;
+    const cleanId = meetingId
+      .trim()
+      .replace(/^(hdd\/|ssd\/)?meetings\//, '')
+      .replace(/\/.*$/, '');
 
-    const listRes = await this.client.send(
-      new ListObjectsV2Command({
-        Bucket: this.bucket,
-        Prefix: prefix,
-      })
-    );
+    let totalDeleted = 0;
+    for (const prefix of [`hdd/meetings/${cleanId}/`, `meetings/${cleanId}/`]) {
+      const listRes = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+        })
+      );
 
-    if (!listRes.Contents || listRes.Contents.length === 0) {
-      return 0;
+      if (!listRes.Contents || listRes.Contents.length === 0) {
+        continue;
+      }
+
+      const deleteObjects = listRes.Contents
+        .filter((obj) => Boolean(obj.Key))
+        .map((obj) => ({ Key: obj.Key! }));
+      if (deleteObjects.length === 0) continue;
+
+      await this.client.send(
+        new DeleteObjectsCommand({
+          Bucket: this.bucket,
+          Delete: { Objects: deleteObjects },
+        })
+      );
+      totalDeleted += deleteObjects.length;
     }
 
-    const deleteObjects = listRes.Contents.map((obj) => ({ Key: obj.Key }));
-    await this.client.send(
-      new DeleteObjectsCommand({
-        Bucket: this.bucket,
-        Delete: { Objects: deleteObjects },
-      })
-    );
-
-    console.log(`[Storage] Deleted ${deleteObjects.length} objects for meeting ${cleanId}`);
-    return deleteObjects.length;
+    console.log(`[Storage] Deleted ${totalDeleted} objects for meeting ${cleanId}`);
+    return totalDeleted;
   }
 }
 

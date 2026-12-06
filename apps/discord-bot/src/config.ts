@@ -15,10 +15,25 @@ if (fs.existsSync(localEnvPath)) {
   dotenv.config({ path: localEnvPath, override: true });
 }
 
-// Pre-process and normalize MinIO / S3 parameters matching Meetly conventions
-const rawEndpoint = process.env.MINIO_ENDPOINT || 'http://localhost:9000';
+// Pre-process and normalize S3 / MinIO parameters matching Meetly conventions
+const rawEndpoint =
+  process.env.S3_ENDPOINT_URL || process.env.MINIO_ENDPOINT || 'https://s3.dutai.io.vn';
 const normalizedEndpoint = rawEndpoint.replace(/\/+$/, '');
 const isHttps = normalizedEndpoint.startsWith('https://');
+const resolvedRegion = process.env.S3_REGION || 'us-east-1';
+const resolvedBucket =
+  process.env.S3_BUCKET_NAME ||
+  process.env.DEFAULT_BUCKET ||
+  process.env.MINIO_BUCKET ||
+  'meetly-dev';
+const resolvedAccessKey =
+  process.env.S3_ACCESS_KEY ||
+  process.env.MINIO_ACCESS_KEY ||
+  process.env.MINIO_ROOT_USER;
+const resolvedSecretKey =
+  process.env.S3_SECRET_KEY ||
+  process.env.MINIO_SECRET_KEY ||
+  process.env.MINIO_ROOT_PASSWORD;
 
 const configSchema = z.object({
   // Discord Credentials
@@ -26,11 +41,12 @@ const configSchema = z.object({
   DISCORD_CLIENT_ID: z.string().min(1, 'DISCORD_CLIENT_ID is required'),
   DISCORD_GUILD_ID: z.string().optional(),
 
-  // MinIO / S3 Configuration (Supporting both MINIO_ROOT_* and MINIO_ACCESS/SECRET conventions)
+  // S3 / MinIO Configuration
   MINIO_ENDPOINT: z.string().default(normalizedEndpoint),
-  MINIO_ACCESS_KEY: z.string().default(process.env.MINIO_ACCESS_KEY || process.env.MINIO_ROOT_USER || 'minioadmin'),
-  MINIO_SECRET_KEY: z.string().default(process.env.MINIO_SECRET_KEY || process.env.MINIO_ROOT_PASSWORD || 'minioadmin'),
-  MINIO_BUCKET: z.string().default(process.env.DEFAULT_BUCKET || process.env.MINIO_BUCKET || 'meetly-dev'),
+  S3_REGION: z.string().default(resolvedRegion),
+  MINIO_ACCESS_KEY: z.string().default(resolvedAccessKey || ''),
+  MINIO_SECRET_KEY: z.string().default(resolvedSecretKey || ''),
+  MINIO_BUCKET: z.string().default(resolvedBucket),
   MINIO_USE_SSL: z.boolean().default(
     isHttps || process.env.MINIO_SECURE === 'true' || process.env.MINIO_USE_SSL === 'true'
   ),
@@ -63,9 +79,10 @@ const parsed = configSchema.safeParse({
   DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID,
   DISCORD_GUILD_ID: process.env.DISCORD_GUILD_ID,
   MINIO_ENDPOINT: normalizedEndpoint,
-  MINIO_ACCESS_KEY: process.env.MINIO_ACCESS_KEY || process.env.MINIO_ROOT_USER,
-  MINIO_SECRET_KEY: process.env.MINIO_SECRET_KEY || process.env.MINIO_ROOT_PASSWORD,
-  MINIO_BUCKET: process.env.DEFAULT_BUCKET || process.env.MINIO_BUCKET,
+  S3_REGION: resolvedRegion,
+  MINIO_ACCESS_KEY: resolvedAccessKey,
+  MINIO_SECRET_KEY: resolvedSecretKey,
+  MINIO_BUCKET: resolvedBucket,
   MINIO_USE_SSL: isHttps || process.env.MINIO_SECURE === 'true' || process.env.MINIO_USE_SSL === 'true',
   MAX_MEETING_DURATION_MINUTES: process.env.MAX_MEETING_DURATION_MINUTES,
   SILENCE_TIMEOUT_MINUTES: process.env.SILENCE_TIMEOUT_MINUTES,
@@ -90,9 +107,10 @@ export const config = parsed.success
       DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID || '',
       DISCORD_GUILD_ID: process.env.DISCORD_GUILD_ID,
       MINIO_ENDPOINT: normalizedEndpoint,
-      MINIO_ACCESS_KEY: process.env.MINIO_ACCESS_KEY || process.env.MINIO_ROOT_USER || 'dutai',
-      MINIO_SECRET_KEY: process.env.MINIO_SECRET_KEY || process.env.MINIO_ROOT_PASSWORD || 'dutai123',
-      MINIO_BUCKET: process.env.DEFAULT_BUCKET || process.env.MINIO_BUCKET || 'meetly-dev',
+      S3_REGION: resolvedRegion,
+      MINIO_ACCESS_KEY: resolvedAccessKey || '',
+      MINIO_SECRET_KEY: resolvedSecretKey || '',
+      MINIO_BUCKET: resolvedBucket,
       MINIO_USE_SSL: isHttps || process.env.MINIO_SECURE === 'true' || process.env.MINIO_USE_SSL === 'true',
       MAX_MEETING_DURATION_MINUTES: parseInt(process.env.MAX_MEETING_DURATION_MINUTES || '180', 10),
       SILENCE_TIMEOUT_MINUTES: parseInt(process.env.SILENCE_TIMEOUT_MINUTES || '5', 10),
