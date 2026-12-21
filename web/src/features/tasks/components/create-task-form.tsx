@@ -27,7 +27,8 @@ import { TaskPriority, TaskStatus } from '@/features/tasks/types';
 import { useGetLabels } from '@/features/workspaces/api/use-get-labels';
 import { useWorkspaceId } from '@/features/workspaces/hooks/use-workspace-id';
 import { cn } from '@/lib/utils';
-import { TeamAssigneeSelector, type AssigneeMemberOption } from './team-assignee-selector';
+
+import { type AssigneeMemberOption, TeamAssigneeSelector } from './team-assignee-selector';
 
 interface CreateTaskFormProps {
   initialStatus?: TaskStatus | null;

@@ -1,4 +1,4 @@
-.PHONY: help dev-api dev-ai dev-web dev-worker dev-mobile docker-up docker-down docker-ai-up docker-ai-down migrate docker-migrate create-migration test ruff check lint
+.PHONY: help dev-api dev-ai dev-web dev-worker dev-mobile docker-up docker-down docker-ai-up docker-ai-down migrate docker-migrate create-migration test ruff check lint web-lint web-check verify
 
 help:
 	@echo "Available commands:"
@@ -16,7 +16,10 @@ help:
 	@echo "  make test           - Run backend test suite"
 	@echo "  make ruff           - Format and fix python code with ruff"
 	@echo "  make check          - Run static type checking (mypy)"
-	@echo "  make lint           - Run formatting, linting, and checks"
+	@echo "  make lint           - Run backend formatting, linting, and type checking"
+	@echo "  make web-lint       - Format and lint frontend code (Prettier + ESLint)"
+	@echo "  make web-check      - Run frontend TypeScript type checking (tsc)"
+	@echo "  make verify         - Format, lint, and type-check entire source (backend + web)"
 
 dev-api:
 	uv run --no-sync uvicorn apps.api.main:app --host 0.0.0.0 --port 8000 --reload
@@ -73,3 +76,11 @@ check:
 	uv run --no-sync mypy core modules apps
 
 lint: ruff check
+
+web-lint:
+	cd ./web && ./node_modules/.bin/eslint src/ --fix && ./node_modules/.bin/eslint src/
+
+web-check:
+	cd ./web && ./node_modules/.bin/tsc --noEmit
+
+verify: ruff check web-lint web-check

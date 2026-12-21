@@ -1,7 +1,8 @@
 'use client';
 
+import { Bell, BellRing, Download, Share, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { Download, X, Share, Bell, BellRing } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import { usePushNotification } from '@/features/notifications/hooks/use-push-notification';
 
@@ -12,18 +13,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [isIos, setIsIos] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
 
-  const {
-    isSupported,
-    isSubscribed,
-    isLoading: isPushLoading,
-    subscribeToPush,
-  } = usePushNotification();
+  const { isSupported, isSubscribed, isLoading: isPushLoading, subscribeToPush } = usePushNotification();
 
   useEffect(() => {
     // 1. Kiểm tra ứng dụng đã chạy ở chế độ standalone (đã cài đặt) chưa
-    const isStandaloneMode =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as any).standalone === true;
+    const isStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
     setIsStandalone(isStandaloneMode);
 
     // 2. Kiểm tra nếu là thiết bị iOS
@@ -116,10 +110,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const handleDismissPushBanner = () => {
     setShowPushBanner(false);
     // Nhắc lại sau 24 giờ nếu người dùng từ chối tạm thời
-    localStorage.setItem(
-      'meetly_push_prompt_dismissed_until',
-      String(Date.now() + 24 * 60 * 60 * 1000)
-    );
+    localStorage.setItem('meetly_push_prompt_dismissed_until', String(Date.now() + 24 * 60 * 60 * 1000));
   };
 
   return (
@@ -137,26 +128,18 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
               <div>
                 <h4 className="font-semibold text-sm text-slate-100">Bật thông báo đẩy trên điện thoại</h4>
                 <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Nhận chuông và thông báo tức thì khi có việc mới, thay đổi trạng thái hoặc chỉnh sửa công việc kể cả khi bạn không mở ứng dụng.
+                  Nhận chuông và thông báo tức thì khi có việc mới, thay đổi trạng thái hoặc chỉnh sửa công việc kể cả khi bạn không mở ứng
+                  dụng.
                 </p>
               </div>
             </div>
-            <button
-              onClick={handleDismissPushBanner}
-              className="text-slate-400 hover:text-white transition p-1"
-              aria-label="Đóng"
-            >
+            <button onClick={handleDismissPushBanner} className="text-slate-400 hover:text-white transition p-1" aria-label="Đóng">
               <X className="size-4" />
             </button>
           </div>
 
           <div className="mt-3.5 flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleDismissPushBanner}
-              className="text-xs text-slate-400 hover:text-white"
-            >
+            <Button variant="ghost" size="sm" onClick={handleDismissPushBanner} className="text-xs text-slate-400 hover:text-white">
               Để sau
             </Button>
             <Button
@@ -187,22 +170,13 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
                 </p>
               </div>
             </div>
-            <button
-              onClick={handleDismissBanner}
-              className="text-slate-400 hover:text-white transition p-1"
-              aria-label="Đóng"
-            >
+            <button onClick={handleDismissBanner} className="text-slate-400 hover:text-white transition p-1" aria-label="Đóng">
               <X className="size-4" />
             </button>
           </div>
 
           <div className="mt-3.5 flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleDismissBanner}
-              className="text-xs text-slate-400 hover:text-white"
-            >
+            <Button variant="ghost" size="sm" onClick={handleDismissBanner} className="text-xs text-slate-400 hover:text-white">
               Để sau
             </Button>
 
@@ -210,7 +184,9 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
               <div className="flex items-center gap-1.5 text-xs text-indigo-300 bg-indigo-950/60 px-3 py-1.5 rounded-lg border border-indigo-800/50">
                 <span>Bấm nút</span>
                 <Share className="size-3.5 inline text-blue-400" />
-                <span>rồi chọn <strong>"Thêm vào MH chính"</strong></span>
+                <span>
+                  rồi chọn <strong>"Thêm vào MH chính"</strong>
+                </span>
               </div>
             ) : (
               <Button

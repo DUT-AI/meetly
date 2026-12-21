@@ -170,9 +170,7 @@ export function VoicebankModal({ isOpen, onClose, workspaceId, members }: Voiceb
 
           <div className="p-3 bg-card rounded-xl border text-xs text-muted-foreground">
             <p className="font-semibold text-foreground mb-1">Mẫu câu đọc thử:</p>
-            <p className="italic">
-              &quot;Tôi là thành viên của Meetly, đang thực hiện đăng ký mẫu nhận diện giọng nói cho cuộc họp.&quot;
-            </p>
+            <p className="italic">&quot;Tôi là thành viên của Meetly, đang thực hiện đăng ký mẫu nhận diện giọng nói cho cuộc họp.&quot;</p>
           </div>
 
           <div className="flex items-center justify-between pt-1">

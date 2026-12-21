@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
 import { playNotificationSound } from '@/components/pwa-provider';
+
 import { notificationApi } from './notification-api';
 
 export const NOTIFICATIONS_QUERY_KEY = ['notifications'];

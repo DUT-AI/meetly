@@ -187,7 +187,8 @@ export function OfflineAudioModal({ isOpen, onClose, workspaceId, meetingId, onS
               </Badge>
             </h2>
             <p className="text-sm text-muted-foreground">
-              Tải file ghi âm hoặc thu âm trực tiếp cuộc họp. Hệ thống sẽ tự động chuyển thành văn bản, nhận diện người nói và tổng hợp việc cần làm.
+              Tải file ghi âm hoặc thu âm trực tiếp cuộc họp. Hệ thống sẽ tự động chuyển thành văn bản, nhận diện người nói và tổng hợp việc
+              cần làm.
             </p>
           </div>
         </div>
@@ -357,8 +358,8 @@ export function OfflineAudioModal({ isOpen, onClose, workspaceId, meetingId, onS
               <div>
                 <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-100">Xử Lý Cuộc Họp Hoàn Tất</h4>
                 <p className="text-xs text-emerald-800 dark:text-emerald-300">
-                  Đã chuyển thành văn bản {processedResult.segments_count} đoạn hội thoại, nhận diện {processedResult.speakers?.length || 0} người nói và tổng
-                  hợp {processedResult.extracted_tasks?.length || 0} công việc cần làm.
+                  Đã chuyển thành văn bản {processedResult.segments_count} đoạn hội thoại, nhận diện {processedResult.speakers?.length || 0}{' '}
+                  người nói và tổng hợp {processedResult.extracted_tasks?.length || 0} công việc cần làm.
                 </p>
               </div>
             </div>

@@ -96,7 +96,12 @@ export const DateTimePicker = ({
 
         {showReset && value && (
           <PopoverClose asChild>
-            <Button onClick={handleReset} variant="secondary" size="sm" className="w-full rounded-t-none text-rose-600 hover:text-rose-700 hover:bg-rose-50">
+            <Button
+              onClick={handleReset}
+              variant="secondary"
+              size="sm"
+              className="w-full rounded-t-none text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+            >
               <OctagonMinus className="size-4 mr-1.5" />
               {resetLabel || 'Xóa hạn chót'}
             </Button>

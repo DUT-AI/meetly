@@ -63,9 +63,7 @@ const RootLayout = ({ children }: Readonly<PropsWithChildren>) => {
           <NuqsAdapter>
             <Toaster theme="light" richColors closeButton />
 
-            <PwaProvider>
-              {children}
-            </PwaProvider>
+            <PwaProvider>{children}</PwaProvider>
             <AgentationDev />
           </NuqsAdapter>
         </QueryProvider>

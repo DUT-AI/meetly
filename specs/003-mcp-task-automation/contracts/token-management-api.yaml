@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: Meetly MCP Access Token Management API
+  version: 1.0.0
+  description: REST API cho phép người dùng Meetly đã đăng nhập tạo, xem danh sách và thu hồi khóa truy cập cá nhân dùng cho Remote MCP Server.
+
+paths:
+  /api/v1/mcp/tokens:
+    get:
+      summary: Danh sách khóa truy cập MCP của người dùng hiện tại
+      operationId: listMcpTokens
+      tags: [MCP]
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Danh sách khóa truy cập (không bao gồm giá trị khóa gốc)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      documents:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/McpTokenResponseDTO"
+                      total:
+                        type: integer
+                      mcp_endpoint_path:
+                        type: string
+                        example: "/mcp"
+    post:
+      summary: Tạo khóa truy cập MCP cá nhân mới
+      operationId: createMcpToken
+      tags: [MCP]
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/McpTokenCreateDTO"
+      responses:
+        "201":
+          description: Tạo khóa thành công; trả về chuỗi khóa gốc một lần duy nhất
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/McpTokenCreatedResponseDTO"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ (tên rỗng hoặc thời hạn không thuộc preset)
+
+  /api/v1/mcp/tokens/{token_id}:
+    delete:
+      summary: Thu hồi ngay lập tức một khóa truy cập MCP
+      operationId: revokeMcpToken
+      tags: [MCP]
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: token_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thu hồi khóa thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/McpTokenResponseDTO"
+        "404":
+          description: Không tìm thấy khóa hoặc khóa không thuộc người dùng hiện tại
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+
+  schemas:
+    McpTokenCreateDTO:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "Cursor - Nhóm trưởng"
+        expires_in_days:
+          type: integer
+          nullable: true
+          enum: [30, 90, 365, null]
+          default: 90
+          description: "Số ngày hết hạn (30, 90 mặc định, 365) hoặc null nếu không hết hạn"
+
+    McpTokenResponseDTO:
+      type: object
+      required: [id, name, token_prefix, status, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        token_prefix:
+          type: string
+          example: "mtly_mcp_9xK2"
+        status:
+          type: string
+          enum: [ACTIVE, EXPIRED, REVOKED]
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    McpTokenCreatedResponseDTO:
+      allOf:
+        - $ref: "#/components/schemas/McpTokenResponseDTO"
+        - type: object
+          required: [token, mcp_endpoint_path]
+          properties:
+            token:
+              type: string
+              description: "Chuỗi khóa truy cập đầy đủ (chỉ hiển thị một lần duy nhất)"
+              example: "mtly_mcp_9xK2..."
+            mcp_endpoint_path:
+              type: string
+              example: "/mcp"

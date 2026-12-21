@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
 import Script from 'next/script';
+import React from 'react';
 
 interface DutaiWaffleProps {
   current?: 'manage' | 'lms' | 'meetly' | 'data' | string;
@@ -10,10 +10,7 @@ interface DutaiWaffleProps {
 export function DutaiWaffle({ current = 'meetly' }: DutaiWaffleProps) {
   return (
     <>
-      <Script
-        src="https://workspace.dutai.io.vn/waffle.js"
-        strategy="lazyOnload"
-      />
+      <Script src="https://workspace.dutai.io.vn/waffle.js" strategy="lazyOnload" />
       {/* @ts-ignore Custom Web Component */}
       <dutai-waffle current={current} />
     </>

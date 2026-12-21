@@ -1,6 +1,7 @@
 'use client';
 
-import { Loader2, LogOut } from 'lucide-react';
+import { Bot, Loader2, LogOut } from 'lucide-react';
+import Link from 'next/link';
 
 import { DottedSeparator } from '@/components/dotted-separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -54,6 +55,13 @@ export const UserButton = () => {
         </div>
 
         <DottedSeparator className="mb-1" />
+
+        <DropdownMenuItem asChild className="flex h-10 cursor-pointer items-center justify-center font-medium">
+          <Link href="/settings/mcp">
+            <Bot className="mr-2 size-4" />
+            MCP AI Agent
+          </Link>
+        </DropdownMenuItem>
 
         <DropdownMenuItem
           disabled={isPending}

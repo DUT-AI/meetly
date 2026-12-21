@@ -22,7 +22,8 @@ import { createTaskSchema } from '@/features/tasks/schema';
 import { type PopulatedTask, TaskPriority, TaskStatus } from '@/features/tasks/types';
 import { useGetLabels } from '@/features/workspaces/api/use-get-labels';
 import { cn } from '@/lib/utils';
-import { TeamAssigneeSelector, type AssigneeMemberOption } from './team-assignee-selector';
+
+import { type AssigneeMemberOption, TeamAssigneeSelector } from './team-assignee-selector';
 
 interface EditTaskFormProps {
   onCancel?: () => void;

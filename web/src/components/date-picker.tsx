@@ -48,7 +48,12 @@ export const DatePicker = ({
 
         {showReset && value && (
           <PopoverClose asChild>
-            <Button onClick={() => onChange(null)} variant="secondary" size="sm" className="w-full text-rose-600 hover:text-rose-700 hover:bg-rose-50">
+            <Button
+              onClick={() => onChange(null)}
+              variant="secondary"
+              size="sm"
+              className="w-full text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+            >
               <OctagonMinus className="size-4 mr-1.5" />
               {resetLabel || 'Xóa ngày'}
             </Button>

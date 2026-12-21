@@ -289,9 +289,7 @@ export const CreateMeetingModal = ({ isOpen, setIsOpen, workspaceId, initialDate
                       <div
                         className={cn(
                           'size-5 rounded-md flex items-center justify-center shrink-0 transition-all',
-                          isSelected
-                            ? 'bg-blue-600 text-white shadow-xs'
-                            : 'border border-slate-300 group-hover:border-blue-400 bg-white',
+                          isSelected ? 'bg-blue-600 text-white shadow-xs' : 'border border-slate-300 group-hover:border-blue-400 bg-white',
                         )}
                       >
                         {isSelected && <Check className="size-3.5 stroke-[3]" />}

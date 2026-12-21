@@ -2,7 +2,6 @@
 
 import { Extension } from '@tiptap/core';
 import { Collaboration } from '@tiptap/extension-collaboration';
-import { yCursorPlugin } from '@tiptap/y-tiptap';
 import { Highlight } from '@tiptap/extension-highlight';
 import { Link } from '@tiptap/extension-link';
 import { Placeholder } from '@tiptap/extension-placeholder';
@@ -18,8 +17,7 @@ import { TextAlign } from '@tiptap/extension-text-align';
 import { Underline } from '@tiptap/extension-underline';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import * as Y from 'yjs';
-import { WebsocketProvider } from 'y-websocket';
+import { yCursorPlugin } from '@tiptap/y-tiptap';
 import {
   AlignCenter,
   AlignJustify,
@@ -50,6 +48,8 @@ import {
   Undo,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { WebsocketProvider } from 'y-websocket';
+import * as Y from 'yjs';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -308,9 +308,7 @@ export const MeetingReportEditor = ({
 
     const onAwarenessChange = () => {
       const states = Array.from(provider.awareness.getStates().values());
-      const users = states
-        .map((s: any) => s.user)
-        .filter((u): u is { name: string; color: string } => Boolean(u && u.name));
+      const users = states.map((s: any) => s.user).filter((u): u is { name: string; color: string } => Boolean(u && u.name));
       setActiveUsers(users);
     };
 
@@ -329,7 +327,7 @@ export const MeetingReportEditor = ({
 
   const userColor = useMemo(
     () => currentUser?.color || getCollabColor(currentUser?.name || 'User'),
-    [currentUser?.color, currentUser?.name]
+    [currentUser?.color, currentUser?.name],
   );
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -393,7 +391,7 @@ export const MeetingReportEditor = ({
         },
       },
     },
-    [shouldCollab, ydoc, provider, userColor]
+    [shouldCollab, ydoc, provider, userColor],
   );
 
   // Sync initial content once when collaborative room is first initialized and empty
@@ -843,14 +841,12 @@ export const MeetingReportEditor = ({
                     onClick={onToggleWideWidth}
                     className={cn(
                       'h-8 px-2 rounded-xl text-slate-700 hover:bg-white hover:text-blue-600',
-                      isWideWidth && 'bg-white text-blue-600 shadow-2xs border border-slate-200'
+                      isWideWidth && 'bg-white text-blue-600 shadow-2xs border border-slate-200',
                     )}
                     title={isWideWidth ? 'Chuyển về khổ A4 tiêu chuẩn (900px)' : 'Mở rộng chiều ngang biên bản (1200px)'}
                   >
                     {isWideWidth ? <Shrink className="size-4" /> : <Expand className="size-4" />}
-                    <span className="hidden xl:inline text-xs font-semibold ml-1">
-                      {isWideWidth ? 'Khổ A4' : 'Mở rộng'}
-                    </span>
+                    <span className="hidden xl:inline text-xs font-semibold ml-1">{isWideWidth ? 'Khổ A4' : 'Mở rộng'}</span>
                   </Button>
                 )}
 
@@ -862,14 +858,12 @@ export const MeetingReportEditor = ({
                     onClick={onToggleFullScreen}
                     className={cn(
                       'h-8 px-2 rounded-xl text-slate-700 hover:bg-white hover:text-blue-600',
-                      isFullScreen && 'bg-white text-blue-600 shadow-2xs border border-slate-200'
+                      isFullScreen && 'bg-white text-blue-600 shadow-2xs border border-slate-200',
                     )}
                     title={isFullScreen ? 'Thoát toàn màn hình (Esc)' : 'Toàn màn hình'}
                   >
                     {isFullScreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-                    <span className="hidden xl:inline text-xs font-semibold ml-1">
-                      {isFullScreen ? 'Thu nhỏ' : 'Toàn màn hình'}
-                    </span>
+                    <span className="hidden xl:inline text-xs font-semibold ml-1">{isFullScreen ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
                   </Button>
                 )}
               </div>

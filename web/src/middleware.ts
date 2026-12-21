@@ -19,14 +19,8 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(redirectUrl, 308);
   }
 
-  const isAuthPage =
-    pathname.startsWith('/login') ||
-    pathname.startsWith('/sign-in');
-  const isPublicPage =
-    isAuthPage ||
-    pathname.startsWith('/privacy') ||
-    pathname.startsWith('/api') ||
-    pathname.startsWith('/meetly/api');
+  const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/sign-in');
+  const isPublicPage = isAuthPage || pathname.startsWith('/privacy') || pathname.startsWith('/api') || pathname.startsWith('/meetly/api');
 
   if (!token && !isPublicPage) {
     const loginUrl = new URL('/sign-in', request.url);
@@ -42,7 +36,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|apple-icon.png|icon1.png|icon2.png).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|apple-icon.png|icon1.png|icon2.png).*)'],
 };

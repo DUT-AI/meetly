@@ -9,6 +9,8 @@ from apps.api.health import check_database, check_minio, check_redis
 from apps.api.routers import (
     assets_router,
     identity_router,
+    mcp_protocol_router,
+    mcp_router,
     meetings_router,
     members_router,
     notifications_router,
@@ -34,6 +36,7 @@ async def lifespan(app: FastAPI):
         from core.database.base import Base
         import modules.assets.models  # noqa: F401
         import modules.identity.models  # noqa: F401
+        import modules.mcp.models  # noqa: F401
         import modules.meetings.models  # noqa: F401
         import modules.members.models  # noqa: F401
         import modules.notifications.models  # noqa: F401
@@ -108,6 +111,8 @@ app.include_router(assets_router)
 app.include_router(meetings_router)
 app.include_router(transcription_router)
 app.include_router(offline_meetings_router)
+app.include_router(mcp_router)
+app.include_router(mcp_protocol_router)
 
 
 # 6. Health & Readiness Probes

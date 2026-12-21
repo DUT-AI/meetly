@@ -230,9 +230,7 @@ export const TeamAssigneeSelector: React.FC<TeamAssigneeSelectorProps> = ({
 
   // Toggle single member
   const toggleMember = (memberId: string) => {
-    const next = selectedIds.includes(memberId)
-      ? selectedIds.filter((id) => id !== memberId)
-      : [...selectedIds, memberId];
+    const next = selectedIds.includes(memberId) ? selectedIds.filter((id) => id !== memberId) : [...selectedIds, memberId];
     onChange(next);
   };
 
@@ -298,9 +296,7 @@ export const TeamAssigneeSelector: React.FC<TeamAssigneeSelectorProps> = ({
                   ))}
                 </div>
 
-                <span className="truncate text-xs font-medium text-foreground">
-                  {selectedMembers.map((m) => m.name).join(', ')}
-                </span>
+                <span className="truncate text-xs font-medium text-foreground">{selectedMembers.map((m) => m.name).join(', ')}</span>
               </div>
 
               <Badge variant="secondary" className="text-[11px] font-semibold px-1.5 h-5 shrink-0">
@@ -366,11 +362,7 @@ export const TeamAssigneeSelector: React.FC<TeamAssigneeSelectorProps> = ({
                       {selectedCount}
                     </span>
                   )}
-                  {selectedCount === 0 && (
-                    <span className={cn('text-[10px] shrink-0 ml-1 opacity-60')}>
-                      {totalCount}
-                    </span>
-                  )}
+                  {selectedCount === 0 && <span className={cn('text-[10px] shrink-0 ml-1 opacity-60')}>{totalCount}</span>}
                 </button>
               );
             })}
@@ -477,9 +469,7 @@ export const TeamAssigneeSelector: React.FC<TeamAssigneeSelectorProps> = ({
                   <div className="truncate">
                     <span className="truncate block leading-tight font-medium">{member.name}</span>
                     {member.email && (
-                      <span className="text-[10px] text-muted-foreground truncate block leading-none mt-0.5">
-                        {member.email}
-                      </span>
+                      <span className="text-[10px] text-muted-foreground truncate block leading-none mt-0.5">{member.email}</span>
                     )}
                   </div>
                 </div>
@@ -509,12 +499,7 @@ export const TeamAssigneeSelector: React.FC<TeamAssigneeSelectorProps> = ({
           <span className="text-xs text-muted-foreground">
             Đã chọn <strong className="text-foreground">{selectedMembers.length}</strong> thành viên
           </span>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setOpen(false)}
-            className="h-7 px-3 text-xs font-semibold cursor-pointer"
-          >
+          <Button type="button" size="sm" onClick={() => setOpen(false)} className="h-7 px-3 text-xs font-semibold cursor-pointer">
             Xong
           </Button>
         </div>

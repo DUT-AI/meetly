@@ -459,7 +459,7 @@ export default function MeetingReportPage() {
           className={cn(
             'm-0 flex flex-col items-center justify-start transition-all',
             activeTab !== 'report' && 'hidden',
-            isFullScreen && 'fixed inset-0 z-50 bg-slate-100/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8'
+            isFullScreen && 'fixed inset-0 z-50 bg-slate-100/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8',
           )}
         >
           {/* Controls Bar on top of paper */}
@@ -470,7 +470,7 @@ export default function MeetingReportPage() {
                 ? 'sticky top-0 z-30 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3 shadow-md mb-6 max-w-6xl mx-auto'
                 : isWideWidth
                   ? 'max-w-6xl'
-                  : 'max-w-[900px]'
+                  : 'max-w-[900px]',
             )}
           >
             <div className="flex items-center gap-2">
@@ -479,9 +479,7 @@ export default function MeetingReportPage() {
                   <Badge variant="outline" className="text-xs font-bold text-blue-700 bg-blue-50 border-blue-200">
                     Toàn màn hình
                   </Badge>
-                  <span className="text-xs text-slate-600 font-semibold truncate max-w-xs hidden md:inline">
-                    {meeting.title}
-                  </span>
+                  <span className="text-xs text-slate-600 font-semibold truncate max-w-xs hidden md:inline">{meeting.title}</span>
                 </div>
               )}
               <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 text-xs font-semibold">
@@ -490,7 +488,7 @@ export default function MeetingReportPage() {
                   onClick={() => setIsWideWidth(false)}
                   className={cn(
                     'px-3 py-1.5 rounded-lg transition-all',
-                    !isWideWidth ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                    !isWideWidth ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900',
                   )}
                   title="Khổ giấy tiêu chuẩn A4 (900px)"
                 >
@@ -501,7 +499,7 @@ export default function MeetingReportPage() {
                   onClick={() => setIsWideWidth(true)}
                   className={cn(
                     'px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5',
-                    isWideWidth ? 'bg-white text-blue-600 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                    isWideWidth ? 'bg-white text-blue-600 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900',
                   )}
                   title="Mở rộng chiều ngang biên bản (1200px)"
                 >
@@ -521,7 +519,7 @@ export default function MeetingReportPage() {
                   'h-8 px-3 rounded-xl gap-1.5 text-xs font-bold transition-all',
                   isFullScreen
                     ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50',
                 )}
                 title={isFullScreen ? 'Thoát toàn màn hình (Esc)' : 'Mở toàn màn hình'}
               >
@@ -566,10 +564,8 @@ export default function MeetingReportPage() {
           <div
             className={cn(
               'bg-white border border-slate-300/90 shadow-md rounded-xs w-full min-h-[1100px] transition-all printable-paper',
-              isWideWidth
-                ? 'max-w-6xl p-6 sm:p-12'
-                : 'max-w-[900px] p-8 sm:p-16 my-2',
-              isFullScreen && 'shadow-xl'
+              isWideWidth ? 'max-w-6xl p-6 sm:p-12' : 'max-w-[900px] p-8 sm:p-16 my-2',
+              isFullScreen && 'shadow-xl',
             )}
           >
             {/* Formal Document Title Header */}
