@@ -159,11 +159,6 @@ export const CreateMcpTokenModal = ({ open, onOpenChange }: CreateMcpTokenModalP
                   </Button>
                 </div>
               </div>
-
-              <div className="space-y-1.5">
-                <Label>Đường dẫn Remote MCP Endpoint</Label>
-                <Input readOnly value={createdToken.mcp_endpoint_path} className="font-mono text-xs" />
-              </div>
             </div>
 
             <DialogFooter>

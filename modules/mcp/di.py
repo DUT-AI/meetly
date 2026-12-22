@@ -6,6 +6,7 @@ from modules.mcp.protocol.mcp_server import McpServerHandler
 from modules.mcp.repository.audit_repository import SqlMcpAuditRepository
 from modules.mcp.repository.token_repository import SqlMcpTokenRepository
 from modules.mcp.services.guard_service import McpGuardService
+from modules.mcp.services.oauth_service import McpOAuthService
 from modules.mcp.use_cases.token_use_cases import (
     CreateMcpTokenUseCase,
     ListMcpTokensUseCase,
@@ -27,6 +28,10 @@ class McpProvider(Provider):
     @provide(scope=Scope.APP)
     def get_guard_service(self) -> McpGuardService:
         return McpGuardService()
+
+    @provide(scope=Scope.APP)
+    def get_oauth_service(self) -> McpOAuthService:
+        return McpOAuthService()
 
     @provide
     def get_token_repository(self, session: AsyncSession) -> IMcpTokenRepository:

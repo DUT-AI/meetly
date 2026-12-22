@@ -61,6 +61,22 @@ const nextConfig = {
         source: '/openapi.json',
         destination: `${apiHost}/openapi.json`,
       },
+      {
+        source: '/mcp',
+        destination: `${apiHost}/mcp`,
+      },
+      {
+        source: '/.well-known/:path*',
+        destination: `${apiHost}/.well-known/:path*`,
+      },
+      {
+        source: '/oauth/token',
+        destination: `${apiHost}/oauth/token`,
+      },
+      {
+        source: '/oauth/register',
+        destination: `${apiHost}/oauth/register`,
+      },
     ];
   },
 };
