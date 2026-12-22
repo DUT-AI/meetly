@@ -36,16 +36,30 @@ mcp_protocol_router = APIRouter(tags=["MCP Protocol"])
 
 
 def _resolve_public_base_url(request: Request) -> str:
-    """Resolve canonical public origin behind Traefik / reverse proxy."""
-    forwarded_proto = request.headers.get("x-forwarded-proto")
+    """Resolve canonical public origin behind Cloudflare / Traefik reverse proxy."""
+    configured = (notification_settings.app_url or "").strip().rstrip("/")
     forwarded_host = request.headers.get("x-forwarded-host") or request.headers.get(
         "host"
     )
-    if forwarded_host and not forwarded_host.startswith(("localhost", "127.0.0.1")):
-        proto = (forwarded_proto or "https").split(",")[0].strip()
+    if forwarded_host:
         host = forwarded_host.split(",")[0].strip()
-        return f"{proto}://{host}".rstrip("/")
-    configured = (notification_settings.app_url or "").strip().rstrip("/")
+        if not host.startswith(("localhost", "127.0.0.1")):
+            forwarded_proto = (
+                (request.headers.get("x-forwarded-proto") or "")
+                .split(",")[0]
+                .strip()
+                .lower()
+            )
+            cf_visitor = (request.headers.get("cf-visitor") or "").lower()
+            if (
+                forwarded_proto == "https"
+                or '"https"' in cf_visitor
+                or configured.startswith("https://")
+            ):
+                proto = "https"
+            else:
+                proto = forwarded_proto or "https"
+            return f"{proto}://{host}".rstrip("/")
     if configured:
         return configured
     return str(request.base_url).rstrip("/")
