@@ -14,17 +14,29 @@ from starlette.applications import Starlette
 
 from apps.mcp.auth import MeetlyTokenVerifier
 from apps.mcp.di import create_mcp_container
+from apps.mcp.prompts import register_prompts
 from apps.mcp.routes import register_routes
 from apps.mcp.tools import register_tools
 from core.config.notification import notification_settings
 
 MCP_SERVER_NAME = "meetly-mcp-server"
 MCP_SERVER_VERSION = "2.0.0"
-MCP_SERVER_INSTRUCTIONS = (
-    "Meetly Remote MCP Server cho phép tra cứu Workspace, Project, thành viên, "
-    "tìm kiếm/xem chi tiết công việc, tạo mới (đơn lẻ hoặc hàng loạt), cập nhật task "
-    "và thêm bình luận. Luôn gọi list_workspaces trước nếu chưa có workspace_id."
-)
+MCP_SERVER_INSTRUCTIONS = """
+Meetly Remote MCP Server giúp quản lý công việc (Workspace, Project, Task, Comment) trên Meetly.
+
+Quy trình làm việc chuẩn:
+1. Luôn gọi `list_workspaces` trước nếu chưa có `workspace_id`, sau đó gọi `list_projects` để lấy `project_id` chính xác.
+2. Khi cần giao việc hoặc nhắc tên ai đó, gọi `list_workspace_members` (có thể truyền `search`) để đối chiếu đúng thành viên.
+3. Trước khi tạo task mới, gọi `search_tasks` trên Project tương ứng để kiểm tra tránh tạo trùng.
+4. Khi cần xem chi tiết mô tả/nhãn/ngày bắt đầu của một task, gọi `get_task`.
+
+Quy tắc tham số quan trọng:
+- Phân biệt rõ ID: `assignee_ids` (trong `create_task`, `create_tasks_batch`, `update_task`) và `assignee_id` (trong `search_tasks`) BẮT BUỘC dùng `member_id`. Ngược lại, `mentions` (trong `add_comment`) BẮT BUỘC dùng `user_id`.
+- Ngày giờ (`due_date`): luôn dùng định dạng ISO-8601 kèm múi giờ Việt Nam `+07:00` (VD: `2026-12-26T17:00:00+07:00`). Không tự bịa hạn chót nếu người dùng không nêu.
+- Chống tạo trùng: luôn truyền `idempotency_key` ổn định khi tạo task từ biên bản họp hoặc khi có khả năng gọi lại.
+- Xác nhận trước khi ghi lớn: trình bày danh sách tóm tắt cho người dùng duyệt trước khi gọi `create_tasks_batch` hoặc lưu trữ task (`archived=true`).
+- Luôn kèm link `url` của task trong câu trả lời sau khi tạo, cập nhật hoặc bình luận.
+""".strip()
 
 
 def _configured_base_url() -> str:
@@ -37,7 +49,7 @@ def build_mcp_server(
     token_verifier: TokenVerifier | None = None,
     public_base_url: str | None = None,
 ) -> MCPServer:
-    """Create and wire the official mcp 2.x MCPServer with routes and tools."""
+    """Create and wire the official mcp 2.x MCPServer with routes, tools, and prompts."""
     base_url = (public_base_url or _configured_base_url()).rstrip("/")
     verifier = token_verifier or MeetlyTokenVerifier(container)
 
@@ -57,6 +69,7 @@ def build_mcp_server(
 
     register_routes(server, container=container, version=MCP_SERVER_VERSION)
     register_tools(server, container=container)
+    register_prompts(server)
     return server
 
 

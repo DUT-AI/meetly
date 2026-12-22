@@ -157,5 +157,29 @@ async def test_standalone_mcp_app_oauth_metadata_and_tools_list() -> None:
                 json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
             )
             assert tools_res.status_code == 200
-            returned_names = {t["name"] for t in tools_res.json()["result"]["tools"]}
-            assert returned_names == EXPECTED_TOOLS
+            tools_payload = tools_res.json()["result"]["tools"]
+            tools_by_name = {t["name"]: t for t in tools_payload}
+            assert set(tools_by_name.keys()) == EXPECTED_TOOLS
+            assert tools_by_name["list_workspaces"]["annotations"]["readOnlyHint"] is True
+            assert tools_by_name["create_task"]["annotations"]["readOnlyHint"] is False
+            assert (
+                "member_id"
+                in tools_by_name["create_task"]["inputSchema"]["properties"][
+                    "assignee_ids"
+                ]["description"]
+            )
+
+            prompts_res = await client.post(
+                "/mcp",
+                headers={
+                    "Authorization": "Bearer mtly_mcp_test_valid",
+                    "Accept": "application/json, text/event-stream",
+                },
+                json={"jsonrpc": "2.0", "id": 3, "method": "prompts/list", "params": {}},
+            )
+            assert prompts_res.status_code == 200
+            prompt_names = {p["name"] for p in prompts_res.json()["result"]["prompts"]}
+            assert prompt_names == {
+                "create_tasks_from_meeting",
+                "project_status_report",
+            }
