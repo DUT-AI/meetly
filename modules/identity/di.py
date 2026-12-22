@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from modules.identity.client.auth_client import AuthClient
 from modules.identity.client.manage_client import ManageClient
+from modules.identity.contracts import IIdentityGateway
 from modules.identity.domain.interfaces import IUserLoginRepository
 from modules.identity.repository.user_login_repository import SqlUserLoginRepository
 from modules.identity.use_cases import (
@@ -25,6 +26,10 @@ class IdentityProvider(Provider):
     @provide(scope=Scope.APP)
     def get_manage_client(self) -> ManageClient:
         return ManageClient()
+
+    @provide(scope=Scope.APP)
+    def get_identity_gateway(self, manage_client: ManageClient) -> IIdentityGateway:
+        return manage_client
 
     @provide
     def get_user_login_repository(self, session: AsyncSession) -> IUserLoginRepository:

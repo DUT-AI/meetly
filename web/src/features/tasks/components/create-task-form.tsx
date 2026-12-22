@@ -15,8 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { MemberAvatar } from '@/features/members/components/member-avatar';
 import { ProjectAvatar } from '@/features/projects/components/project-avatar';
 import { useCreateProjectModal } from '@/features/projects/hooks/use-create-project-modal';
@@ -48,6 +48,7 @@ export const CreateTaskForm = ({ initialStatus, onCancel, memberOptions, project
     resolver: zodResolver(createTaskSchema),
     defaultValues: {
       name: '',
+      startDate: new Date(),
       dueDate: undefined,
       assigneeIds: [],
       description: '',
@@ -116,18 +117,18 @@ export const CreateTaskForm = ({ initialStatus, onCancel, memberOptions, project
                   <FormField
                     disabled={isPending}
                     control={createTaskForm.control}
-                    name="dueDate"
+                    name="startDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Due Date (Hạn chót - Tùy chọn)</FormLabel>
+                        <FormLabel>Start Date (Ngày bắt đầu)</FormLabel>
 
                         <FormControl>
-                          <DateTimePicker
+                          <DatePicker
                             value={field.value ?? undefined}
                             onChange={field.onChange}
                             disabled={isPending}
-                            showReset={true}
-                            placeholder="Chọn hạn chót (tùy chọn)"
+                            showReset={false}
+                            placeholder="Chọn ngày bắt đầu"
                           />
                         </FormControl>
 
@@ -136,6 +137,31 @@ export const CreateTaskForm = ({ initialStatus, onCancel, memberOptions, project
                     )}
                   />
 
+                  <FormField
+                    disabled={isPending}
+                    control={createTaskForm.control}
+                    name="dueDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Due Date (Hạn chót)</FormLabel>
+
+                        <FormControl>
+                          <DateTimePicker
+                            value={field.value ?? undefined}
+                            onChange={field.onChange}
+                            disabled={isPending}
+                            showReset={true}
+                            placeholder="Chọn hạn chót"
+                          />
+                        </FormControl>
+
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField
                     disabled={isPending}
                     control={createTaskForm.control}
@@ -157,6 +183,50 @@ export const CreateTaskForm = ({ initialStatus, onCancel, memberOptions, project
                             <SelectItem value={TaskStatus.IN_PROGRESS}>In Progress</SelectItem>
                             <SelectItem value={TaskStatus.IN_REVIEW}>In Review</SelectItem>
                             <SelectItem value={TaskStatus.DONE}>Done</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    disabled={isPending}
+                    control={createTaskForm.control}
+                    name="priority"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Priority (Độ ưu tiên)</FormLabel>
+
+                        <Select disabled={isPending} defaultValue={field.value} value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Chọn độ ưu tiên" />
+                            </SelectTrigger>
+                          </FormControl>
+
+                          <FormMessage />
+
+                          <SelectContent>
+                            <SelectItem value={TaskPriority.LOW}>
+                              <div className="flex items-center gap-x-2">
+                                <TaskPriorityBadge priority={TaskPriority.LOW} />
+                              </div>
+                            </SelectItem>
+                            <SelectItem value={TaskPriority.MEDIUM}>
+                              <div className="flex items-center gap-x-2">
+                                <TaskPriorityBadge priority={TaskPriority.MEDIUM} />
+                              </div>
+                            </SelectItem>
+                            <SelectItem value={TaskPriority.HIGH}>
+                              <div className="flex items-center gap-x-2">
+                                <TaskPriorityBadge priority={TaskPriority.HIGH} />
+                              </div>
+                            </SelectItem>
+                            <SelectItem value={TaskPriority.URGENT}>
+                              <div className="flex items-center gap-x-2">
+                                <TaskPriorityBadge priority={TaskPriority.URGENT} />
+                              </div>
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </FormItem>
@@ -272,50 +342,6 @@ export const CreateTaskForm = ({ initialStatus, onCancel, memberOptions, project
                 <FormField
                   disabled={isPending}
                   control={createTaskForm.control}
-                  name="priority"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Priority (Độ ưu tiên)</FormLabel>
-
-                      <Select disabled={isPending} defaultValue={field.value} value={field.value} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Chọn độ ưu tiên" />
-                          </SelectTrigger>
-                        </FormControl>
-
-                        <FormMessage />
-
-                        <SelectContent>
-                          <SelectItem value={TaskPriority.LOW}>
-                            <div className="flex items-center gap-x-2">
-                              <TaskPriorityBadge priority={TaskPriority.LOW} />
-                            </div>
-                          </SelectItem>
-                          <SelectItem value={TaskPriority.MEDIUM}>
-                            <div className="flex items-center gap-x-2">
-                              <TaskPriorityBadge priority={TaskPriority.MEDIUM} />
-                            </div>
-                          </SelectItem>
-                          <SelectItem value={TaskPriority.HIGH}>
-                            <div className="flex items-center gap-x-2">
-                              <TaskPriorityBadge priority={TaskPriority.HIGH} />
-                            </div>
-                          </SelectItem>
-                          <SelectItem value={TaskPriority.URGENT}>
-                            <div className="flex items-center gap-x-2">
-                              <TaskPriorityBadge priority={TaskPriority.URGENT} />
-                            </div>
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  disabled={isPending}
-                  control={createTaskForm.control}
                   name="labels"
                   render={({ field }) => (
                     <FormItem>
@@ -374,10 +400,12 @@ export const CreateTaskForm = ({ initialStatus, onCancel, memberOptions, project
                       <FormLabel>Description (Mô tả công việc)</FormLabel>
 
                       <FormControl className="flex-1">
-                        <Textarea
-                          {...field}
+                        <RichTextEditor
                           value={field.value || ''}
-                          className="min-h-[260px] lg:min-h-[360px] resize-y leading-relaxed text-sm"
+                          onChange={field.onChange}
+                          disabled={isPending}
+                          className="flex-1"
+                          minHeightClassName="min-h-[240px] lg:min-h-[330px]"
                           placeholder="Nhập mô tả chi tiết, hướng dẫn thực hiện, tiêu chí hoàn thành..."
                         />
                       </FormControl>

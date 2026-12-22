@@ -1,7 +1,8 @@
 from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 
-from modules.identity.dtos.user_dtos import UserProfileDetailDTO
+from modules.identity.contracts import UserProfileDetailDTO
 from modules.notifications.channels.web_push_channel import WebPushChannel
 from modules.notifications.domain.entities import NotificationMessage
 from modules.notifications.models.push_subscription import PushSubscriptionModel
@@ -21,7 +22,9 @@ def mock_recipient() -> UserProfileDetailDTO:
 
 
 @pytest.mark.asyncio
-async def test_web_push_channel_send_success(mock_recipient: UserProfileDetailDTO) -> None:
+async def test_web_push_channel_send_success(
+    mock_recipient: UserProfileDetailDTO,
+) -> None:
     push_repo = AsyncMock(spec=PushSubscriptionRepository)
     push_service = MagicMock(spec=WebPushService)
 
@@ -52,7 +55,9 @@ async def test_web_push_channel_send_success(mock_recipient: UserProfileDetailDT
 
 
 @pytest.mark.asyncio
-async def test_web_push_channel_no_subscriptions(mock_recipient: UserProfileDetailDTO) -> None:
+async def test_web_push_channel_no_subscriptions(
+    mock_recipient: UserProfileDetailDTO,
+) -> None:
     push_repo = AsyncMock(spec=PushSubscriptionRepository)
     push_service = MagicMock(spec=WebPushService)
     push_repo.list_by_user.return_value = []
@@ -69,4 +74,3 @@ async def test_web_push_channel_no_subscriptions(mock_recipient: UserProfileDeta
     result = await channel.send(mock_recipient, msg)
     assert result is False
     push_service.send_push.assert_not_called()
-

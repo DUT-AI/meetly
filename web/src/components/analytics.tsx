@@ -1,27 +1,28 @@
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { ProjectAnalyticsResponseType } from '@/features/projects/api/use-get-project-analytics';
 
 import { AnalyticsCard } from './analytics-card';
 import { DottedSeparator } from './dotted-separator';
 
-/* interface AnalyticsProps {
-  data?: {
-    taskCount: number;
-    taskDifference: number;
-    projectCount?: number;
-    projectDifference?: number;
-    assignedTaskCount: number;
-    assignedTaskDifference: number;
-    completedTaskCount: number;
-    completedTaskDifference: number;
-    incompletedTaskCount?: number;
-    incompletedTaskDifference?: number;
-    overdueTaskCount: number;
-    overdueTaskDifference: number;
-  }
-} */
+export interface AnalyticsData {
+  taskCount: number;
+  taskDifference: number;
+  projectCount?: number;
+  projectDifference?: number;
+  assignedTaskCount: number;
+  assignedTaskDifference: number;
+  completedTaskCount: number;
+  completedTaskDifference: number;
+  incompleteTaskCount: number;
+  incompleteTaskDifference: number;
+  overdueTaskCount: number;
+  overdueTaskDifference: number;
+}
 
-export const Analytics = ({ data }: ProjectAnalyticsResponseType) => {
+interface AnalyticsProps {
+  data: AnalyticsData;
+}
+
+export const Analytics = ({ data }: AnalyticsProps) => {
   return (
     <ScrollArea className="w-full shrink-0 whitespace-nowrap rounded-lg border">
       <div className="flex w-full flex-row">

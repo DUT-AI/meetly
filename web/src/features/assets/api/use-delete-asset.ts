@@ -25,9 +25,17 @@ export const useDeleteAsset = () => {
         queryClient.invalidateQueries({
           queryKey: ['assets', variables.workspaceId, variables.entityType, variables.entityId],
         });
+        if (String(variables.entityType).toUpperCase() === 'TASK') {
+          queryClient.invalidateQueries({
+            queryKey: ['task-activities', variables.entityId],
+          });
+        }
       } else {
         queryClient.invalidateQueries({
           queryKey: ['assets'],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['task-activities'],
         });
       }
     },

@@ -148,17 +148,13 @@ services:
     environment:
       - DOCKER_API_VERSION=1.44
     command:
-      - "--api.insecure=true"
-      - "--api.dashboard=true"
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
       - "--providers.docker.network=meetly-net"
       - "--providers.docker.constraints=Label(`traefik.constraint-label`, `meetly`)"
       - "--entrypoints.web.address=:80"
-      - "--entrypoints.web.forwardedHeaders.insecure=true"
     ports:
       - "9876:80"
-      - "8088:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:

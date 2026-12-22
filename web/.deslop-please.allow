@@ -1,0 +1,6 @@
+# Existing architectural debt suppressed by `deslop-please --allow`.
+# Fixing an entry here never fails CI; new issues not listed here fail.
+shallow-module jira-clone/src/features/tasks/api
+shallow-module jira-clone/src/features/workspaces/api
+wide-directory src/components/ui/
+wide-directory src/features/tasks/components/

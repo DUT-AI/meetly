@@ -1,7 +1,7 @@
 import { addMonths, format, getDay, parse, startOfWeek, subMonths } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 
@@ -52,17 +52,39 @@ const CustomToolbar = ({ date, onNavigate }: CustomToolbarProps) => {
 };
 
 export const DataCalendar = ({ data }: DataCalendarProps) => {
-  const [value, setValue] = useState(data.length > 0 ? new Date(data[0].dueDate) : new Date());
+  const initialDate = useMemo(() => {
+    const firstDated = data.find((t) => t.startDate || t.dueDate);
+    if (!firstDated) return new Date();
+    const raw = firstDated.startDate || firstDated.dueDate;
+    const parsed = raw ? new Date(raw) : new Date();
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  }, [data]);
 
-  const events = data.map((task) => ({
-    start: new Date(task.dueDate),
-    end: new Date(task.dueDate),
-    title: task.name,
-    project: task.project,
-    assignees: task.assignees,
-    status: task.status,
-    id: task.$id,
-  }));
+  const [value, setValue] = useState(initialDate);
+
+  const events = useMemo(() => {
+    return data
+      .filter((task) => Boolean(task.startDate || task.dueDate))
+      .map((task) => {
+        const rawStart = task.startDate || task.dueDate;
+        const rawEnd = task.dueDate || task.startDate || rawStart;
+        const start = new Date(rawStart);
+        let end = new Date(rawEnd);
+        if (end < start) {
+          end = start;
+        }
+        const labelPrefix = task.identifier ? `[${task.identifier}] ` : '';
+        return {
+          start,
+          end,
+          title: `${labelPrefix}${task.name}`,
+          project: task.project,
+          assignees: task.assignees,
+          status: task.status,
+          id: task.$id,
+        };
+      });
+  }, [data]);
 
   const handleNavigate = (action: 'PREV' | 'NEXT' | 'TODAY') => {
     if (action === 'PREV') setValue(subMonths(value, 1));

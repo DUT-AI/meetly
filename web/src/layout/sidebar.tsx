@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-import { DottedSeparator } from './dotted-separator';
-import { Logo } from './logo';
+import { DottedSeparator } from '@/components/dotted-separator';
+import { Logo } from '@/components/logo';
+
 import { GlobalNavigation, Navigation } from './navigation';
 import { Projects } from './projects';
 import { WorkspaceSwitcher } from './workspaces-switcher';

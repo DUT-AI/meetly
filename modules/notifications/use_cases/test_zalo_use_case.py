@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from modules.identity.dtos.user_dtos import UserProfileDetailDTO
+from modules.identity.contracts import UserProfileDetailDTO
 from modules.notifications.channels.zalo_channel import ZaloBotChannel
 from modules.notifications.domain.entities import NotificationMessage
 

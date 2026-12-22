@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from modules.identity.dtos.user_dtos import UserProfileDetailDTO
+from modules.identity.contracts import UserProfileDetailDTO
 from modules.notifications.channels.zalo_channel import ZaloBotChannel
 from modules.notifications.domain.entities import NotificationMessage
 from modules.notifications.services.zalo_bot_client import ZaloBotClient

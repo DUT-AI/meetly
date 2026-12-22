@@ -30,9 +30,11 @@ class PushSubscriptionRepository:
             existing.p256dh = p256dh
             existing.auth = auth
             existing.user_agent = user_agent
-            await self.session.commit()
+            await self.session.flush()
             await self.session.refresh(existing)
-            logger.info(f"[WebPushRepo] Updated existing push subscription for user {user_id}")
+            logger.info(
+                f"[WebPushRepo] Updated existing push subscription for user {user_id}"
+            )
             return existing
 
         sub = PushSubscriptionModel(
@@ -43,9 +45,11 @@ class PushSubscriptionRepository:
             user_agent=user_agent,
         )
         self.session.add(sub)
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(sub)
-        logger.info(f"[WebPushRepo] Registered new push subscription for user {user_id}")
+        logger.info(
+            f"[WebPushRepo] Registered new push subscription for user {user_id}"
+        )
         return sub
 
     async def list_by_user(self, user_id: str) -> list[PushSubscriptionModel]:
@@ -60,14 +64,13 @@ class PushSubscriptionRepository:
             PushSubscriptionModel.endpoint == endpoint
         )
         res = await self.session.execute(stmt)
-        await self.session.commit()
-        return res.rowcount > 0
+        await self.session.flush()
+        return (getattr(res, "rowcount", 0) or 0) > 0
 
     async def delete_by_user(self, user_id: str) -> int:
         stmt = delete(PushSubscriptionModel).where(
             PushSubscriptionModel.user_id == user_id
         )
         res = await self.session.execute(stmt)
-        await self.session.commit()
-        return res.rowcount
-
+        await self.session.flush()
+        return int(getattr(res, "rowcount", 0) or 0)

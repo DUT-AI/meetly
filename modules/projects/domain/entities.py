@@ -10,3 +10,4 @@ class ProjectEntity:
     image_url: str | None
     created_at: datetime
     updated_at: datetime
+    identifier: str = "PRJ"

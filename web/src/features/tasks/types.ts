@@ -20,6 +20,9 @@ export enum TaskPriority {
 export type Task = {
   id: string;
   $id: string;
+  sequenceId: number;
+  sequence_id?: number;
+  identifier?: string | null;
   name: string;
   status: TaskStatus;
   priority: TaskPriority;
@@ -31,8 +34,12 @@ export type Task = {
   workspaceId: string;
   workspace_id?: string;
   position: number;
+  startDate?: string | null;
+  start_date?: string | null;
   dueDate: string;
   due_date?: string;
+  archivedAt?: string | null;
+  archived_at?: string | null;
   description?: string;
   $createdAt?: string;
   $updatedAt?: string;
@@ -76,6 +83,39 @@ export type TaskComment = {
   userAvatarUrl?: string | null;
   user_avatar_url?: string | null;
 };
+
+export type TaskActivity = {
+  id: string;
+  taskId: string;
+  workspaceId: string;
+  actorId: string;
+  field: string;
+  oldValue?: string | null;
+  newValue?: string | null;
+  createdAt: string;
+  actor: TaskCommentUser;
+};
+
+export function normalizeTaskActivity(a: any): TaskActivity {
+  const rawActor = a.actor || {};
+  return {
+    id: a.id,
+    taskId: a.taskId ?? a.task_id ?? '',
+    workspaceId: a.workspaceId ?? a.workspace_id ?? '',
+    actorId: a.actorId ?? a.actor_id ?? '',
+    field: a.field || '',
+    oldValue: a.oldValue ?? a.old_value ?? null,
+    newValue: a.newValue ?? a.new_value ?? null,
+    createdAt: a.createdAt ?? a.created_at ?? '',
+    actor: {
+      id: rawActor.id ?? a.actorId ?? a.actor_id ?? '',
+      name: rawActor.name ?? 'Thành viên',
+      email: rawActor.email ?? '',
+      avatarUrl: rawActor.avatarUrl ?? rawActor.avatar_url ?? null,
+      avatar_url: rawActor.avatar_url ?? rawActor.avatarUrl ?? null,
+    },
+  };
+}
 
 export function normalizeTaskComment(c: any): TaskComment {
   if (!c) return c;
@@ -121,17 +161,23 @@ export function normalizeTaskComment(c: any): TaskComment {
 export function normalizeTask(t: any): PopulatedTask {
   if (!t) return t;
   const id = t.id ?? t.$id;
+  const sequenceId = Number(t.sequenceId ?? t.sequence_id ?? 1);
   const rawAssignees: Member[] = Array.isArray(t.assignees) ? t.assignees.map(normalizeMember) : [];
   const rawAssigneeIds: string[] = Array.isArray(t.assigneeIds ?? t.assignee_ids)
     ? (t.assigneeIds ?? t.assignee_ids)
     : rawAssignees.length > 0
       ? rawAssignees.map((m) => m.id)
       : [];
+  const normalizedProject = t.project ? normalizeProject(t.project) : t.project;
+  const computedIdentifier = t.identifier || (normalizedProject?.identifier ? `${normalizedProject.identifier}-${sequenceId}` : undefined);
 
   return {
     ...t,
     id,
     $id: id,
+    sequenceId,
+    sequence_id: sequenceId,
+    identifier: computedIdentifier ?? null,
     priority: t.priority || TaskPriority.MEDIUM,
     labels: Array.isArray(t.labels) ? t.labels : [],
     assigneeIds: rawAssigneeIds,
@@ -141,10 +187,14 @@ export function normalizeTask(t: any): PopulatedTask {
     project_id: t.project_id ?? t.projectId,
     workspaceId: t.workspaceId ?? t.workspace_id,
     workspace_id: t.workspace_id ?? t.workspaceId,
+    startDate: t.startDate ?? t.start_date ?? null,
+    start_date: t.start_date ?? t.startDate ?? null,
     dueDate: t.dueDate ?? t.due_date,
     due_date: t.due_date ?? t.dueDate,
+    archivedAt: t.archivedAt ?? t.archived_at ?? null,
+    archived_at: t.archived_at ?? t.archivedAt ?? null,
     description: t.description || undefined,
-    project: t.project ? normalizeProject(t.project) : t.project,
+    project: normalizedProject,
     workspace: t.workspace
       ? {
           ...t.workspace,

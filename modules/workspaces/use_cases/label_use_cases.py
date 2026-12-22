@@ -1,5 +1,5 @@
 from core.exceptions import BadRequestException, ForbiddenException, NotFoundException
-from modules.members.domain.interfaces import IMemberRepository
+from modules.members.contracts import IMemberGateway
 from modules.workspaces.domain.interfaces import (
     IWorkspaceLabelRepository,
     IWorkspaceRepository,
@@ -13,7 +13,7 @@ class ListWorkspaceLabelsUseCase:
     def __init__(
         self,
         label_repo: IWorkspaceLabelRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.label_repo = label_repo
         self.member_repo = member_repo
@@ -45,7 +45,7 @@ class CreateWorkspaceLabelUseCase:
     def __init__(
         self,
         label_repo: IWorkspaceLabelRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         workspace_repo: IWorkspaceRepository,
     ) -> None:
         self.label_repo = label_repo
@@ -97,7 +97,7 @@ class UpdateWorkspaceLabelUseCase:
     def __init__(
         self,
         label_repo: IWorkspaceLabelRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.label_repo = label_repo
         self.member_repo = member_repo
@@ -150,7 +150,7 @@ class DeleteWorkspaceLabelUseCase:
     def __init__(
         self,
         label_repo: IWorkspaceLabelRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.label_repo = label_repo
         self.member_repo = member_repo

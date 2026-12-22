@@ -2,10 +2,10 @@ from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from modules.mcp.domain.interfaces import IMcpAuditRepository, IMcpTokenRepository
+from modules.mcp.protocol.mcp_server import McpServerHandler
 from modules.mcp.repository.audit_repository import SqlMcpAuditRepository
 from modules.mcp.repository.token_repository import SqlMcpTokenRepository
 from modules.mcp.services.guard_service import McpGuardService
-from modules.mcp.services.mcp_server import McpServerHandler
 from modules.mcp.use_cases.token_use_cases import (
     CreateMcpTokenUseCase,
     ListMcpTokensUseCase,

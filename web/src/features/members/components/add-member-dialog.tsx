@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, Loader2, Search, UserPlus, Users } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -13,11 +14,11 @@ import { useGetMembers } from '@/features/members/api/use-get-members';
 import { useGetUsers } from '@/features/members/api/use-get-users';
 import { MemberAvatar } from '@/features/members/components/member-avatar';
 import { MemberRole } from '@/features/members/types';
-import { useWorkspaceId } from '@/features/workspaces/hooks/use-workspace-id';
 import { useDebounce } from '@/hooks/use-debounce';
 
 export const AddMemberDialog = () => {
-  const workspaceId = useWorkspaceId();
+  const params = useParams<{ workspaceId?: string }>();
+  const workspaceId = (params?.workspaceId ?? '') as string;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedRole, setSelectedRole] = useState<MemberRole>(MemberRole.MEMBER);

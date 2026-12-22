@@ -24,14 +24,14 @@ from modules.mcp.use_cases.tool_use_cases import (
     McpToolError,
 )
 from modules.members.domain.enums import MemberRole
+from modules.members.dtos.member_dtos import MemberResponseDTO
+from modules.projects.dtos.project_dtos import ProjectResponseDTO
 from modules.tasks.domain.enums import TaskPriority, TaskStatus
 from modules.tasks.dtos.task_dtos import (
     PopulatedTaskResponseDTO,
     TaskListResponseDTO,
     TaskResponseDTO,
 )
-from modules.projects.dtos.project_dtos import ProjectResponseDTO
-from modules.members.dtos.member_dtos import MemberResponseDTO
 
 
 class FakeAuditRepository(IMcpAuditRepository):
@@ -75,7 +75,9 @@ class FakeGuardService:
     async def get_idempotent_result(self, user_id: str, idempotency_key: str):
         return self.cache.get(f"{user_id}:{idempotency_key}")
 
-    async def store_idempotent_result(self, user_id: str, idempotency_key: str, payload: dict):
+    async def store_idempotent_result(
+        self, user_id: str, idempotency_key: str, payload: dict
+    ):
         self.cache[f"{user_id}:{idempotency_key}"] = payload
 
 
@@ -89,7 +91,6 @@ class FakeMember:
 
 @pytest.mark.asyncio
 async def test_context_use_cases_workspace_project_members_and_isolation():
-    now = datetime.now(UTC)
     ws_repo = AsyncMock()
     ws_repo.get_by_ids.return_value = [
         SimpleNamespace(id="ws_1", name="Engineering"),
@@ -100,16 +101,24 @@ async def test_context_use_cases_workspace_project_members_and_isolation():
     ]
     member_repo = AsyncMock()
     member_repo.list_by_user.return_value = [
-        FakeMember(id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN),
+        FakeMember(
+            id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN
+        ),
     ]
     member_repo.get_member.side_effect = lambda ws_id, u_id: (
-        FakeMember(id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN)
+        FakeMember(
+            id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN
+        )
         if ws_id == "ws_1" and u_id == "u_1"
         else None
     )
     member_repo.list_by_workspace.return_value = [
-        FakeMember(id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN),
-        FakeMember(id="mem_2", workspace_id="ws_1", user_id="u_2", role=MemberRole.MEMBER),
+        FakeMember(
+            id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN
+        ),
+        FakeMember(
+            id="mem_2", workspace_id="ws_1", user_id="u_2", role=MemberRole.MEMBER
+        ),
     ]
     manage_client = AsyncMock()
     manage_client.list_users.return_value = [
@@ -148,12 +157,16 @@ async def test_create_task_defaults_idempotency_audit_and_validations():
     now = datetime.now(UTC)
     member_repo = AsyncMock()
     member_repo.get_member.side_effect = lambda ws_id, u_id: (
-        FakeMember(id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN)
+        FakeMember(
+            id="mem_1", workspace_id="ws_1", user_id="u_1", role=MemberRole.ADMIN
+        )
         if ws_id == "ws_1" and u_id == "u_1"
         else None
     )
     member_repo.get_by_id.side_effect = lambda m_id: (
-        FakeMember(id="mem_2", workspace_id="ws_1", user_id="u_2", role=MemberRole.MEMBER)
+        FakeMember(
+            id="mem_2", workspace_id="ws_1", user_id="u_2", role=MemberRole.MEMBER
+        )
         if m_id == "mem_2"
         else None
     )
@@ -198,7 +211,9 @@ async def test_create_task_defaults_idempotency_audit_and_validations():
         assignee_ids=["mem_2"],
         idempotency_key="idem-1",
     )
-    result = await mcp_create_uc.execute(user_id="u_1", token_id="tok_1", payload=payload)
+    result = await mcp_create_uc.execute(
+        user_id="u_1", token_id="tok_1", payload=payload
+    )
     assert result.id == "task_01"
     assert result.status == TaskStatus.TODO
     assert result.priority == TaskPriority.MEDIUM
@@ -207,7 +222,9 @@ async def test_create_task_defaults_idempotency_audit_and_validations():
     assert audit_repo.entries[0].status == McpAuditStatus.SUCCESS
 
     # Idempotency replay returns cached result without calling create_task_uc again
-    replay = await mcp_create_uc.execute(user_id="u_1", token_id="tok_1", payload=payload)
+    replay = await mcp_create_uc.execute(
+        user_id="u_1", token_id="tok_1", payload=payload
+    )
     assert replay.id == "task_01"
     assert create_task_uc.execute.await_count == 1
 

@@ -25,4 +25,8 @@ def hash_mcp_token(raw_token: str) -> str:
 
 def is_valid_mcp_token_format(raw_token: str) -> bool:
     """Check whether a bearer string matches the Meetly MCP token format."""
-    return bool(raw_token) and raw_token.startswith(MCP_TOKEN_PREFIX) and len(raw_token) >= 24
+    return (
+        bool(raw_token)
+        and raw_token.startswith(MCP_TOKEN_PREFIX)
+        and len(raw_token) >= 24
+    )

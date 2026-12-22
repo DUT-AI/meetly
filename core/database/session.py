@@ -12,13 +12,21 @@ from core.config import db_settings
 
 
 def create_engine(url: str, echo: bool = False) -> AsyncEngine:
-    """Create async SQLAlchemy engine."""
-    return create_async_engine(
-        url,
-        echo=echo,
-        future=True,
-        pool_pre_ping=True,
-    )
+    """Create async SQLAlchemy engine with explicit connection pool tuning."""
+    engine_kwargs: dict[str, object] = {
+        "echo": echo,
+        "future": True,
+        "pool_pre_ping": True,
+    }
+    if not url.startswith("sqlite"):
+        engine_kwargs.update(
+            {
+                "pool_size": 10,
+                "max_overflow": 20,
+                "pool_recycle": 1800,
+            }
+        )
+    return create_async_engine(url, **engine_kwargs)
 
 
 def create_session_factory(

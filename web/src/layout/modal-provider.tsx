@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { CreateProjectModal } from '@/features/projects/components/create-project-modal';
 import { CreateTaskModal } from '@/features/tasks/components/create-task-modal';
 import { EditTaskModal } from '@/features/tasks/components/edit-task-modal';
+import { TaskPeekDrawer } from '@/features/tasks/components/task-peek-drawer';
 import { CreateWorkspaceModal } from '@/features/workspaces/components/create-workspace-modal';
 
 export const ModalProvider = () => {
@@ -21,6 +22,7 @@ export const ModalProvider = () => {
       <CreateProjectModal />
       <CreateTaskModal />
       <EditTaskModal />
+      <TaskPeekDrawer />
       <CreateWorkspaceModal />
     </>
   );

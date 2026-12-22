@@ -1,16 +1,19 @@
 import asyncio
+
+from loguru import logger
+
 from core.exceptions import BadRequestException, ForbiddenException, NotFoundException
-from modules.identity.client.manage_client import ManageClient
+from modules.identity.contracts import IIdentityGateway
 from modules.members.domain.enums import MemberRole
 from modules.members.domain.interfaces import IMemberRepository
 from modules.members.dtos.member_dtos import MemberResponseDTO
-from loguru import logger
+
 
 class ListMembersUseCase:
     """List all members of a workspace populated with user profile."""
 
     def __init__(
-        self, member_repo: IMemberRepository, manage_client: ManageClient
+        self, member_repo: IMemberRepository, manage_client: IIdentityGateway
     ) -> None:
         self.member_repo = member_repo
         self.manage_client = manage_client
@@ -38,7 +41,13 @@ class ListMembersUseCase:
                     roles = p.role_names or []
                     teams: list[str] = []
                     for r in roles:
-                        for target in ["Trainer", "HR", "Marcom", "Educator", "Project Developer"]:
+                        for target in [
+                            "Trainer",
+                            "HR",
+                            "Marcom",
+                            "Educator",
+                            "Project Developer",
+                        ]:
                             if target.lower() == r.lower() and target not in teams:
                                 teams.append(target)
                     # Club members fallback / workspace mapping
@@ -60,11 +69,13 @@ class ListMembersUseCase:
                     }
         except Exception as exc:
             logger.warning(
-                f"Failed to fetch user profiles from ManageClient in ListMembersUseCase: {exc}"
+                f"Failed to fetch user profiles from IIdentityGateway in ListMembersUseCase: {exc}"
             )
 
         # Fallback to list_users if user_info_map is missing any members
-        missing_uids = [m.user_id for m in members if str(m.user_id) not in user_info_map]
+        missing_uids = [
+            m.user_id for m in members if str(m.user_id) not in user_info_map
+        ]
         if missing_uids:
             try:
                 users = await self.manage_client.list_users()
@@ -183,7 +194,7 @@ class AddMemberUseCase:
     def __init__(
         self,
         member_repo: IMemberRepository,
-        manage_client: ManageClient,
+        manage_client: IIdentityGateway,
     ) -> None:
         self.member_repo = member_repo
         self.manage_client = manage_client

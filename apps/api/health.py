@@ -1,4 +1,3 @@
-import asyncio
 
 import redis.asyncio as aioredis
 from sqlalchemy import text
@@ -46,11 +45,7 @@ async def check_minio() -> tuple[bool, str]:
             addressing_style=s3_settings.s3_addressing_style,
             signature_version=s3_settings.s3_signature_version,
         )
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(
-            None,
-            lambda: adapter.client.head_bucket(Bucket=s3_settings.default_bucket),
-        )
+        await adapter.check_bucket(s3_settings.default_bucket)
         return True, "ok"
     except Exception as e:
         return False, f"error: {e}"

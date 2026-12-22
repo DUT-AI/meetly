@@ -4,7 +4,7 @@ from loguru import logger
 
 from core.config.notification import notification_settings
 from core.exceptions import ForbiddenException
-from modules.identity.client.manage_client import ManageClient
+from modules.identity.contracts import IIdentityGateway
 from modules.mcp.domain.enums import McpAuditStatus, McpErrorCode
 from modules.mcp.domain.interfaces import IMcpAuditRepository
 from modules.mcp.dtos.tool_dtos import (
@@ -28,10 +28,10 @@ from modules.mcp.dtos.tool_dtos import (
     McpWorkspaceItemDTO,
 )
 from modules.mcp.services.guard_service import McpGuardService
-from modules.members.domain.interfaces import IMemberRepository
-from modules.projects.domain.interfaces import IProjectRepository
-from modules.tasks.use_cases.task_use_cases import CreateTaskUseCase, ListTasksUseCase
-from modules.workspaces.domain.interfaces import IWorkspaceRepository
+from modules.members.contracts import IMemberGateway
+from modules.projects.contracts import IProjectGateway
+from modules.tasks.contracts import ITaskCreator, ITaskLister
+from modules.workspaces.contracts import IWorkspaceReader
 
 
 class McpToolError(Exception):
@@ -80,10 +80,10 @@ class McpContextUseCases:
 
     def __init__(
         self,
-        workspace_repo: IWorkspaceRepository,
-        project_repo: IProjectRepository,
-        member_repo: IMemberRepository,
-        manage_client: ManageClient,
+        workspace_repo: IWorkspaceReader,
+        project_repo: IProjectGateway,
+        member_repo: IMemberGateway,
+        manage_client: IIdentityGateway,
     ) -> None:
         self.workspace_repo = workspace_repo
         self.project_repo = project_repo
@@ -145,7 +145,9 @@ class McpContextUseCases:
             for u in users:
                 user_info_map[str(u.id)] = (u.name or "", u.email or "")
         except Exception as exc:
-            logger.warning(f"[MCP] ManageClient list_users fallback triggered: {exc}")
+            logger.warning(
+                f"[MCP] IIdentityGateway list_users fallback triggered: {exc}"
+            )
 
         query = payload.search.strip().lower() if payload.search else None
         items: list[McpMemberItemDTO] = []
@@ -175,9 +177,9 @@ class McpSearchTasksUseCase:
 
     def __init__(
         self,
-        member_repo: IMemberRepository,
-        project_repo: IProjectRepository,
-        list_tasks_uc: ListTasksUseCase,
+        member_repo: IMemberGateway,
+        project_repo: IProjectGateway,
+        list_tasks_uc: ITaskLister,
     ) -> None:
         self.member_repo = member_repo
         self.project_repo = project_repo
@@ -242,9 +244,9 @@ class McpCreateTaskUseCase:
 
     def __init__(
         self,
-        member_repo: IMemberRepository,
-        project_repo: IProjectRepository,
-        create_task_uc: CreateTaskUseCase,
+        member_repo: IMemberGateway,
+        project_repo: IProjectGateway,
+        create_task_uc: ITaskCreator,
         audit_repo: IMcpAuditRepository,
         guard_service: McpGuardService,
     ) -> None:
@@ -405,7 +407,7 @@ class McpCreateTasksBatchUseCase:
 
     def __init__(
         self,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         create_task_mcp_uc: McpCreateTaskUseCase,
         guard_service: McpGuardService,
     ) -> None:

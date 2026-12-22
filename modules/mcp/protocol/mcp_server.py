@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from loguru import logger
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from modules.mcp.domain.enums import McpErrorCode, McpTokenStatus
 from modules.mcp.domain.interfaces import IMcpTokenRepository
@@ -113,7 +113,9 @@ class McpServerHandler:
         self.create_task_uc = create_task_uc
         self.create_tasks_batch_uc = create_tasks_batch_uc
 
-    async def authenticate_bearer(self, authorization_header: str | None) -> tuple[str, str]:
+    async def authenticate_bearer(
+        self, authorization_header: str | None
+    ) -> tuple[str, str]:
         """Validate Bearer token, enforce revocation/expiry/rate-limit, and touch last_used_at.
 
         Returns:
@@ -167,7 +169,9 @@ class McpServerHandler:
         try:
             await self.token_repo.touch_last_used_at(token_entity.id, datetime.now(UTC))
         except Exception as exc:
-            logger.warning(f"[MCP] Failed to update token last_used_at (token_id={token_entity.id}): {exc}")
+            logger.warning(
+                f"[MCP] Failed to update token last_used_at (token_id={token_entity.id}): {exc}"
+            )
 
         return token_entity.user_id, token_entity.id
 
@@ -261,37 +265,38 @@ class McpServerHandler:
         token_id: str,
     ) -> dict[str, Any]:
         try:
+            result_dto: BaseModel
             if tool_name == "list_workspaces":
                 result_dto = await self.context_uc.list_workspaces(user_id=user_id)
             elif tool_name == "list_projects":
-                payload = McpListProjectsInputDTO.model_validate(arguments)
+                projects_payload = McpListProjectsInputDTO.model_validate(arguments)
                 result_dto = await self.context_uc.list_projects(
-                    user_id=user_id, payload=payload
+                    user_id=user_id, payload=projects_payload
                 )
             elif tool_name == "list_workspace_members":
-                payload = McpListMembersInputDTO.model_validate(arguments)
+                members_payload = McpListMembersInputDTO.model_validate(arguments)
                 result_dto = await self.context_uc.list_workspace_members(
-                    user_id=user_id, payload=payload
+                    user_id=user_id, payload=members_payload
                 )
             elif tool_name == "search_tasks":
-                payload = McpSearchTasksInputDTO.model_validate(arguments)
+                search_payload = McpSearchTasksInputDTO.model_validate(arguments)
                 result_dto = await self.search_tasks_uc.execute(
-                    user_id=user_id, payload=payload
+                    user_id=user_id, payload=search_payload
                 )
             elif tool_name == "create_task":
-                payload = McpCreateTaskInputDTO.model_validate(arguments)
+                create_payload = McpCreateTaskInputDTO.model_validate(arguments)
                 result_dto = await self.create_task_uc.execute(
                     user_id=user_id,
                     token_id=token_id,
-                    payload=payload,
+                    payload=create_payload,
                     tool_name="create_task",
                 )
             elif tool_name == "create_tasks_batch":
-                payload = McpCreateTasksBatchInputDTO.model_validate(arguments)
+                batch_payload = McpCreateTasksBatchInputDTO.model_validate(arguments)
                 result_dto = await self.create_tasks_batch_uc.execute(
                     user_id=user_id,
                     token_id=token_id,
-                    payload=payload,
+                    payload=batch_payload,
                 )
             else:
                 return self._format_tool_error(
@@ -320,7 +325,8 @@ class McpServerHandler:
         except McpToolError as exc:
             return self._format_tool_error(exc.error)
         except ValidationError as exc:
-            first = exc.errors()[0] if exc.errors() else {}
+            errors = exc.errors()
+            first: dict[str, Any] = dict(errors[0]) if errors else {}
             loc = first.get("loc") or ()
             field_name = ".".join(str(part) for part in loc) if loc else None
             return self._format_tool_error(

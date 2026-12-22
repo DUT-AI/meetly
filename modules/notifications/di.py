@@ -1,11 +1,12 @@
 from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from modules.identity.client.manage_client import ManageClient
+from modules.identity.contracts import IIdentityGateway
 from modules.notifications.channels.discord_channel import DiscordChannel
 from modules.notifications.channels.web_push_channel import WebPushChannel
 from modules.notifications.channels.website_channel import WebsiteInAppChannel
 from modules.notifications.channels.zalo_channel import ZaloBotChannel
+from modules.notifications.contracts import INotificationGateway
 from modules.notifications.dispatcher import NotificationDispatcher
 from modules.notifications.domain.interfaces import (
     INotificationChannel,
@@ -25,6 +26,7 @@ from modules.notifications.use_cases import (
     MarkAllNotificationsReadUseCase,
     MarkNotificationReadUseCase,
     SendNotificationUseCase,
+    SendRoomNotificationUseCase,
 )
 from modules.notifications.use_cases.test_zalo_use_case import TestZaloUseCase
 
@@ -85,7 +87,9 @@ class NotificationProvider(Provider):
         website_channel: WebsiteInAppChannel,
         zalo_channel: ZaloBotChannel,
         discord_channel: DiscordChannel,
-        manage_client: ManageClient,
+        manage_client: IIdentityGateway,
+        discord_service: DiscordService,
+        zalo_client: ZaloBotClient,
     ) -> NotificationDispatcher:
         channels: list[INotificationChannel] = [
             web_push_channel,
@@ -93,7 +97,19 @@ class NotificationProvider(Provider):
             zalo_channel,
             discord_channel,
         ]
-        return NotificationDispatcher(channels=channels, manage_client=manage_client)
+        return NotificationDispatcher(
+            channels=channels,
+            manage_client=manage_client,
+            discord_service=discord_service,
+            zalo_client=zalo_client,
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def get_notification_gateway(
+        self,
+        dispatcher: NotificationDispatcher,
+    ) -> INotificationGateway:
+        return dispatcher
 
     @provide(scope=Scope.REQUEST)
     def get_send_notification_use_case(
@@ -102,7 +118,7 @@ class NotificationProvider(Provider):
         website_channel: WebsiteInAppChannel,
         zalo_channel: ZaloBotChannel,
         discord_channel: DiscordChannel,
-        manage_client: ManageClient,
+        manage_client: IIdentityGateway,
     ) -> SendNotificationUseCase:
         channels: list[INotificationChannel] = [
             web_push_channel,
@@ -111,6 +127,17 @@ class NotificationProvider(Provider):
             discord_channel,
         ]
         return SendNotificationUseCase(channels=channels, manage_client=manage_client)
+
+    @provide(scope=Scope.APP)
+    def get_send_room_notification_use_case(
+        self,
+        discord_service: DiscordService,
+        zalo_client: ZaloBotClient,
+    ) -> SendRoomNotificationUseCase:
+        return SendRoomNotificationUseCase(
+            discord_service=discord_service,
+            zalo_client=zalo_client,
+        )
 
     @provide(scope=Scope.REQUEST)
     def get_list_notifications_use_case(

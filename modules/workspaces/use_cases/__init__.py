@@ -7,7 +7,6 @@ from modules.workspaces.use_cases.label_use_cases import (
 from modules.workspaces.use_cases.workspace_use_cases import (
     CreateWorkspaceUseCase,
     DeleteWorkspaceUseCase,
-    GetWorkspaceAnalyticsUseCase,
     GetWorkspaceInfoUseCase,
     GetWorkspaceUseCase,
     JoinWorkspaceUseCase,
@@ -21,7 +20,6 @@ __all__ = [
     "CreateWorkspaceUseCase",
     "DeleteWorkspaceLabelUseCase",
     "DeleteWorkspaceUseCase",
-    "GetWorkspaceAnalyticsUseCase",
     "GetWorkspaceInfoUseCase",
     "GetWorkspaceUseCase",
     "JoinWorkspaceUseCase",

@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { DottedSeparator } from '@/components/dotted-separator';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { RichTextEditor, RichTextViewer } from '@/components/ui/rich-text-editor';
 import { useUpdateTask } from '@/features/tasks/api/use-update-task';
 import type { Task } from '@/features/tasks/types';
 
@@ -55,13 +55,13 @@ export const TaskDescription = ({ task }: TaskDescriptionProps) => {
 
       {isEditing ? (
         <div className="flex flex-col gap-y-4">
-          <Textarea
+          <RichTextEditor
             autoFocus
             placeholder="Add a description..."
-            value={value}
-            rows={10}
-            onChange={(e) => setValue(e.target.value)}
+            value={value || ''}
+            onChange={setValue}
             disabled={isPending}
+            minHeightClassName="min-h-[200px]"
           />
 
           <Button size="sm" className="ml-auto w-fit" onClick={handleSave} disabled={isPending}>
@@ -69,7 +69,10 @@ export const TaskDescription = ({ task }: TaskDescriptionProps) => {
           </Button>
         </div>
       ) : (
-        <div>{task.description || <span className="italic text-muted-foreground">No description set...</span>}</div>
+        <RichTextViewer
+          content={task.description}
+          emptyFallback={<span className="text-sm italic text-muted-foreground">No description set...</span>}
+        />
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 from loguru import logger
 
 from core.config.notification import notification_settings
-from modules.identity.dtos.user_dtos import UserProfileDetailDTO
+from modules.identity.contracts import UserProfileDetailDTO
 from modules.notifications.domain.entities import NotificationMessage
 from modules.notifications.domain.interfaces import INotificationChannel
 from modules.notifications.services.zalo_bot_client import ZaloBotClient

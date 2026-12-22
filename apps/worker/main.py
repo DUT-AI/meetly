@@ -9,12 +9,16 @@ from core.config import redis_settings
 from modules.meetings.use_cases.meeting_reminder_use_cases import (
     CheckUpcomingMeetingsUseCase,
 )
-from modules.notifications.domain.entities import NotificationMessage
+from modules.notifications.domain.entities import (
+    NotificationMessage,
+    RoomNotificationMessage,
+)
 from modules.notifications.queue import (
     NOTIFICATION_QUEUE_KEY,
 )
 from modules.notifications.use_cases import (
     SendNotificationUseCase,
+    SendRoomNotificationUseCase,
 )
 from modules.tasks.use_cases.task_reminder_use_cases import (
     CheckTaskDeadlinesUseCase,
@@ -35,6 +39,21 @@ async def send_notification_job(ctx: dict[str, Any], payload: dict[str, Any]) ->
         await use_case.execute(message)
 
     logger.info(f"Notification job completed for recipient={message.recipient_user_id}")
+
+
+async def send_room_notification_job(
+    ctx: dict[str, Any], payload: dict[str, Any]
+) -> None:
+    """Worker Job Handler: Delivers Discord/Zalo workspace room notifications."""
+    message = RoomNotificationMessage.from_dict(payload)
+    logger.info(
+        f"ARQ Worker executing room notification job: event={message.event_type} workspace={message.workspace_id}"
+    )
+    container = ctx["container"]
+    async with container() as request_container:
+        use_case = await request_container.get(SendRoomNotificationUseCase)
+        await use_case.execute(message)
+    logger.info(f"Room notification job completed for workspace={message.workspace_id}")
 
 
 async def check_task_deadlines_job(ctx: dict[str, Any]) -> None:
@@ -76,6 +95,7 @@ class WorkerSettings:
 
     functions: ClassVar[list[Any]] = [
         send_notification_job,
+        send_room_notification_job,
         check_task_deadlines_job,
         check_upcoming_meetings_job,
     ]
@@ -94,7 +114,7 @@ class WorkerSettings:
 def main() -> None:
     """Worker entrypoint executing ARQ worker loop."""
     logger.info(f"Starting ARQ Worker listening on queue '{NOTIFICATION_QUEUE_KEY}'...")
-    run_worker(WorkerSettings)
+    run_worker(WorkerSettings)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

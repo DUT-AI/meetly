@@ -1,5 +1,3 @@
-import hashlib
-import math
 from typing import Any
 
 from loguru import logger
@@ -35,7 +33,10 @@ class VoicebankMatcher:
         elif isinstance(audio_samples, (bytes, bytearray)):
             try:
                 from modules.transcription.ai.offline_stt import OfflineSTTProcessor
-                decoded = OfflineSTTProcessor().decode_audio_to_waveform(bytes(audio_samples))
+
+                decoded = OfflineSTTProcessor().decode_audio_to_waveform(
+                    bytes(audio_samples)
+                )
                 if decoded is not None and len(decoded) > 0:
                     waveform = decoded
                 else:
@@ -111,7 +112,9 @@ class VoicebankMatcher:
             delta_mean = np.zeros(n_mels)
             delta_std = np.zeros(n_mels)
 
-        raw_vector = np.concatenate([mean_energies, std_energies, delta_mean, delta_std])
+        raw_vector = np.concatenate(
+            [mean_energies, std_energies, delta_mean, delta_std]
+        )
 
         # L2 Normalization onto unit hypersphere
         norm = np.linalg.norm(raw_vector)

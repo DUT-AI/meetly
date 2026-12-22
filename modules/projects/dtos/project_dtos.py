@@ -10,6 +10,7 @@ class ProjectResponseDTO(BaseModel):
 
     id: str
     name: str
+    identifier: str = "PRJ"
     workspace_id: str
     image_url: str | None = None
     created_at: datetime

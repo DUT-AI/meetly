@@ -13,6 +13,7 @@ class IProjectRepository(ABC):
         name: str,
         workspace_id: str,
         image_url: str | None = None,
+        identifier: str | None = None,
     ) -> ProjectEntity:
         """Create a new project."""
 
@@ -35,6 +36,7 @@ class IProjectRepository(ABC):
         name: str | None = None,
         image_url: str | None = None,
         clear_image: bool = False,
+        identifier: str | None = None,
     ) -> ProjectEntity:
         """Update project details."""
 

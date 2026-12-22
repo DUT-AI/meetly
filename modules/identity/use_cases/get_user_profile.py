@@ -2,7 +2,6 @@ from fastapi import HTTPException, status
 
 from modules.identity.client.manage_client import ManageClient
 from modules.identity.dtos.user_dtos import (
-    UserProfileDetailDTO,
     UserProfileEnvelopeDTO,
 )
 

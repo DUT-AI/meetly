@@ -3,8 +3,8 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
 from modules.mcp.domain.enums import McpErrorCode
-from modules.members.domain.enums import MemberRole
-from modules.tasks.domain.enums import TaskPriority, TaskStatus
+from modules.members.contracts import MemberRole
+from modules.tasks.contracts import TaskPriority, TaskStatus
 
 MAX_BATCH_TASKS = 20
 

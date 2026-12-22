@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 
-from modules.identity.dtos.user_dtos import UserProfileDetailDTO
+from modules.identity.contracts import UserProfileDetailDTO
 from modules.notifications.domain.entities import (
     NotificationEntity,
     NotificationMessage,

@@ -1,12 +1,16 @@
-from typing import Any
-
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from apps.api.deps.auth import CurrentUser
-from modules.mcp.dtos.token_dtos import McpTokenCreateDTO
-from modules.mcp.services.mcp_server import McpAuthError, McpServerHandler
+from apps.api.schemas import DataResponse
+from modules.mcp.dtos.token_dtos import (
+    McpTokenCreatedResponseDTO,
+    McpTokenCreateDTO,
+    McpTokenListResponseDTO,
+    McpTokenResponseDTO,
+)
+from modules.mcp.protocol.mcp_server import McpAuthError, McpServerHandler
 from modules.mcp.use_cases.token_use_cases import (
     CreateMcpTokenUseCase,
     ListMcpTokensUseCase,
@@ -19,19 +23,21 @@ mcp_protocol_router = APIRouter(tags=["MCP Protocol"])
 
 @router.get(
     "",
+    response_model=DataResponse[McpTokenListResponseDTO],
     summary="List MCP personal access tokens for the current user",
 )
 @inject
 async def list_mcp_tokens(
     current_user: CurrentUser,
     use_case: FromDishka[ListMcpTokensUseCase],
-) -> dict[str, Any]:
+) -> DataResponse[McpTokenListResponseDTO]:
     result = await use_case.execute(user_id=str(current_user.id))
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.post(
     "",
+    response_model=DataResponse[McpTokenCreatedResponseDTO],
     status_code=status.HTTP_201_CREATED,
     summary="Create a new MCP personal access token (raw secret returned once)",
 )
@@ -40,13 +46,14 @@ async def create_mcp_token(
     payload: McpTokenCreateDTO,
     current_user: CurrentUser,
     use_case: FromDishka[CreateMcpTokenUseCase],
-) -> dict[str, Any]:
+) -> DataResponse[McpTokenCreatedResponseDTO]:
     result = await use_case.execute(user_id=str(current_user.id), payload=payload)
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.delete(
     "/{token_id}",
+    response_model=DataResponse[McpTokenResponseDTO],
     summary="Immediately revoke an MCP personal access token",
 )
 @inject
@@ -54,9 +61,9 @@ async def revoke_mcp_token(
     token_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[RevokeMcpTokenUseCase],
-) -> dict[str, Any]:
+) -> DataResponse[McpTokenResponseDTO]:
     result = await use_case.execute(token_id=token_id, user_id=str(current_user.id))
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @mcp_protocol_router.post(
@@ -88,7 +95,10 @@ async def mcp_streamable_http_endpoint(
             content={
                 "jsonrpc": "2.0",
                 "id": None,
-                "error": {"code": -32700, "message": "Parse error: invalid JSON payload."},
+                "error": {
+                    "code": -32700,
+                    "message": "Parse error: invalid JSON payload.",
+                },
             },
         )
 
@@ -121,7 +131,9 @@ async def mcp_streamable_http_endpoint(
             },
         )
 
-    rpc_response = await handler.handle_jsonrpc(body, user_id=user_id, token_id=token_id)
+    rpc_response = await handler.handle_jsonrpc(
+        body, user_id=user_id, token_id=token_id
+    )
     if rpc_response is None:
         return Response(status_code=status.HTTP_202_ACCEPTED)
     return JSONResponse(status_code=status.HTTP_200_OK, content=rpc_response)

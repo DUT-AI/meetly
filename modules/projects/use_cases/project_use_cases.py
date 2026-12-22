@@ -7,10 +7,9 @@ from core.exceptions import ForbiddenException, NotFoundException
 from core.storage.interface import IStorageProvider
 from core.storage.tiering import StorageTier
 from core.storage.url_builder import parse_storage_uri
-from modules.members.domain.interfaces import IMemberRepository
+from modules.members.contracts import IMemberGateway
 from modules.projects.domain.interfaces import IProjectRepository
 from modules.projects.dtos.project_dtos import (
-    ProjectAnalyticsDTO,
     ProjectListResponseDTO,
     ProjectResponseDTO,
 )
@@ -27,7 +26,7 @@ class CreateProjectUseCase:
     def __init__(
         self,
         project_repo: IProjectRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         storage_provider: IStorageProvider,
     ) -> None:
         self.project_repo = project_repo
@@ -42,6 +41,7 @@ class CreateProjectUseCase:
         image_data: BinaryIO | None = None,
         image_filename: str | None = None,
         content_type: str | None = None,
+        identifier: str | None = None,
     ) -> ProjectResponseDTO:
         member = await self.member_repo.get_member(workspace_id, user_id)
         if not member:
@@ -64,11 +64,13 @@ class CreateProjectUseCase:
             name=name,
             workspace_id=workspace_id,
             image_url=image_url,
+            identifier=identifier,
         )
 
         return ProjectResponseDTO(
             id=proj.id,
             name=proj.name,
+            identifier=proj.identifier,
             workspace_id=proj.workspace_id,
             image_url=proj.image_url,
             created_at=proj.created_at,
@@ -82,7 +84,7 @@ class ListProjectsUseCase:
     def __init__(
         self,
         project_repo: IProjectRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.project_repo = project_repo
         self.member_repo = member_repo
@@ -97,6 +99,7 @@ class ListProjectsUseCase:
             ProjectResponseDTO(
                 id=p.id,
                 name=p.name,
+                identifier=p.identifier,
                 workspace_id=p.workspace_id,
                 image_url=p.image_url,
                 created_at=p.created_at,
@@ -113,7 +116,7 @@ class GetProjectUseCase:
     def __init__(
         self,
         project_repo: IProjectRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.project_repo = project_repo
         self.member_repo = member_repo
@@ -130,6 +133,7 @@ class GetProjectUseCase:
         return ProjectResponseDTO(
             id=proj.id,
             name=proj.name,
+            identifier=proj.identifier,
             workspace_id=proj.workspace_id,
             image_url=proj.image_url,
             created_at=proj.created_at,
@@ -138,12 +142,12 @@ class GetProjectUseCase:
 
 
 class UpdateProjectUseCase:
-    """Update project name or image."""
+    """Update project name, identifier, or image."""
 
     def __init__(
         self,
         project_repo: IProjectRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         storage_provider: IStorageProvider,
     ) -> None:
         self.project_repo = project_repo
@@ -159,6 +163,7 @@ class UpdateProjectUseCase:
         image_filename: str | None = None,
         content_type: str | None = None,
         remove_image: bool = False,
+        identifier: str | None = None,
     ) -> ProjectResponseDTO:
         proj = await self.project_repo.get_by_id(project_id)
         if not proj:
@@ -208,10 +213,12 @@ class UpdateProjectUseCase:
             name=name,
             image_url=new_image_url,
             clear_image=clear_image,
+            identifier=identifier,
         )
         return ProjectResponseDTO(
             id=updated.id,
             name=updated.name,
+            identifier=updated.identifier,
             workspace_id=updated.workspace_id,
             image_url=updated.image_url,
             created_at=updated.created_at,
@@ -225,7 +232,7 @@ class DeleteProjectUseCase:
     def __init__(
         self,
         project_repo: IProjectRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         storage_provider: IStorageProvider,
     ) -> None:
         self.project_repo = project_repo
@@ -251,35 +258,3 @@ class DeleteProjectUseCase:
                 pass
 
         await self.project_repo.delete(project_id)
-
-
-from core.utils.task_analytics import compute_task_analytics
-from modules.tasks.domain.interfaces import ITaskRepository
-
-
-class GetProjectAnalyticsUseCase:
-    """Compute analytics for tasks in a project."""
-
-    def __init__(
-        self,
-        project_repo: IProjectRepository,
-        member_repo: IMemberRepository,
-        task_repo: ITaskRepository,
-    ) -> None:
-        self.project_repo = project_repo
-        self.member_repo = member_repo
-        self.task_repo = task_repo
-
-    async def execute(self, project_id: str, user_id: str) -> ProjectAnalyticsDTO:
-        proj = await self.project_repo.get_by_id(project_id)
-        if not proj:
-            raise NotFoundException("Project not found.")
-
-        member = await self.member_repo.get_member(proj.workspace_id, user_id)
-        if not member:
-            raise ForbiddenException("Unauthorized.")
-
-        tasks = await self.task_repo.list_tasks(
-            workspace_id=proj.workspace_id, project_id=project_id
-        )
-        return compute_task_analytics(tasks, ProjectAnalyticsDTO)

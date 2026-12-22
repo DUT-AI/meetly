@@ -1,20 +1,18 @@
-from datetime import UTC, datetime, timedelta
 import re
 import time
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
 from loguru import logger
 
-from modules.ai_engine.infrastructure.qwen_extractor import QwenTaskExtractorService
-from modules.identity.client.manage_client import ManageClient
-from modules.meetings.domain.interfaces import IMeetingRepository
-from modules.members.domain.interfaces import IMemberRepository
-from modules.notifications.dispatcher import NotificationDispatcher
-from modules.notifications.domain.entities import NotificationMessage
-from modules.projects.domain.interfaces import IProjectRepository
-from modules.tasks.domain.enums import TaskPriority, TaskStatus
-from modules.tasks.domain.interfaces import ITaskRepository
+from modules.ai_engine.contracts import ITaskExtractor
+from modules.identity.contracts import IIdentityGateway
+from modules.meetings.contracts import IMeetingGateway
+from modules.members.contracts import IMemberGateway
+from modules.notifications.contracts import INotificationGateway, NotificationMessage
+from modules.projects.contracts import IProjectGateway
+from modules.tasks.contracts import ITaskGateway, TaskPriority, TaskStatus
 from modules.transcription.ai.offline_stt import OfflineSTTProcessor
 from modules.transcription.ai.voicebank_matcher import VoicebankMatcher
 from modules.transcription.domain.enums import SessionStatus, SourceType
@@ -44,15 +42,15 @@ class OfflineMeetingUseCase:
         session_repo: ITranscriptionSessionRepository,
         segment_repo: ITranscriptSegmentRepository,
         voice_repo: IVoiceProfileRepository,
-        meeting_repo: IMeetingRepository,
-        member_repo: IMemberRepository,
+        meeting_repo: IMeetingGateway,
+        member_repo: IMemberGateway,
         whisper_engine: FasterWhisperEngine,
-        task_extractor: QwenTaskExtractorService,
+        task_extractor: ITaskExtractor,
         offline_stt: OfflineSTTProcessor = None,  # type: ignore[assignment]
-        task_repo: ITaskRepository = None,  # type: ignore[assignment]
-        project_repo: IProjectRepository = None,  # type: ignore[assignment]
-        manage_client: ManageClient = None,  # type: ignore[assignment]
-        notification_dispatcher: NotificationDispatcher = None,  # type: ignore[assignment]
+        task_repo: ITaskGateway = None,  # type: ignore[assignment]
+        project_repo: IProjectGateway = None,  # type: ignore[assignment]
+        manage_client: IIdentityGateway = None,  # type: ignore[assignment]
+        notification_dispatcher: INotificationGateway = None,  # type: ignore[assignment]
     ) -> None:
         self.session_repo = session_repo
         self.segment_repo = segment_repo
@@ -63,7 +61,7 @@ class OfflineMeetingUseCase:
         self.task_extractor = task_extractor
         self.task_repo = task_repo
         self.project_repo = project_repo
-        self.manage_client = manage_client or ManageClient()
+        self.manage_client = manage_client
         self.offline_stt = offline_stt or OfflineSTTProcessor()
         self.voice_matcher = VoicebankMatcher()
         self.notification_dispatcher = notification_dispatcher
@@ -436,11 +434,15 @@ class OfflineMeetingUseCase:
             user_names = {}
             for m in members:
                 try:
-                    user = await self.manage_client.get_user(m.user_id)
+                    user = (
+                        await self.manage_client.get_user(m.user_id)
+                        if self.manage_client
+                        else None
+                    )
                     if user and user.name:
                         user_names[m.id] = user.name
-                    elif user and user.username:
-                        user_names[m.id] = user.username
+                    elif user and user.email:
+                        user_names[m.id] = user.email
                     else:
                         user_names[m.id] = m.user_id
                 except Exception:
@@ -448,7 +450,9 @@ class OfflineMeetingUseCase:
 
         matched_ids = []
         # Check sub-tokens (e.g. "Tú, Minh", "Tú và Minh")
-        sub_tokens = [s.strip() for s in re.split(r'[,;&/]| và ', assignee_lower) if s.strip()]
+        sub_tokens = [
+            s.strip() for s in re.split(r"[,;&/]| và ", assignee_lower) if s.strip()
+        ]
         for s in sub_tokens:
             for m_id, full_name in user_names.items():
                 fn_lower = full_name.lower().strip()
@@ -459,7 +463,9 @@ class OfflineMeetingUseCase:
                     matched_ids.append(m_id)
 
         # Fallback for "hai bạn", "cả hai"
-        if ("hai bạn" in assignee_lower or "cả hai" in assignee_lower) and not matched_ids:
+        if (
+            "hai bạn" in assignee_lower or "cả hai" in assignee_lower
+        ) and not matched_ids:
             for m_id, full_name in user_names.items():
                 fn_lower = full_name.lower()
                 if "tú" in fn_lower or "minh" in fn_lower:
@@ -479,22 +485,31 @@ class OfflineMeetingUseCase:
 
         now = base_dt or datetime.now(UTC)
         weekday_map = {
-            "thứ 2": 0, "thứ hai": 0,
-            "thứ 3": 1, "thứ ba": 1,
-            "thứ 4": 2, "thứ tư": 2,
-            "thứ 5": 3, "thứ năm": 3,
-            "thứ 6": 4, "thứ sáu": 4,
-            "thứ 7": 5, "thứ bảy": 5,
-            "chủ nhật": 6, "cn": 6,
+            "thứ 2": 0,
+            "thứ hai": 0,
+            "thứ 3": 1,
+            "thứ ba": 1,
+            "thứ 4": 2,
+            "thứ tư": 2,
+            "thứ 5": 3,
+            "thứ năm": 3,
+            "thứ 6": 4,
+            "thứ sáu": 4,
+            "thứ 7": 5,
+            "thứ bảy": 5,
+            "chủ nhật": 6,
+            "cn": 6,
         }
 
         for wk_str, target_wd in weekday_map.items():
             if wk_str in dl:
                 current_wd = now.weekday()
                 days_ahead = target_wd - current_wd
-                if "tuần sau" in dl:
-                    days_ahead += 7
-                elif days_ahead <= 0 and ("trước" not in dl or days_ahead < 0):
+                if (
+                    "tuần sau" in dl
+                    or days_ahead <= 0
+                    and ("trước" not in dl or days_ahead < 0)
+                ):
                     days_ahead += 7
                 target_date = now + timedelta(days=days_ahead)
                 return target_date.replace(hour=23, minute=59, second=0, microsecond=0)
@@ -551,18 +566,24 @@ class OfflineMeetingUseCase:
         user_names: dict[str, str] = {}
         for m in members:
             try:
-                user = await self.manage_client.get_user(m.user_id)
+                user = (
+                    await self.manage_client.get_user(m.user_id)
+                    if self.manage_client
+                    else None
+                )
                 if user and user.name:
                     user_names[m.id] = user.name
-                elif user and user.username:
-                    user_names[m.id] = user.username
+                elif user and user.email:
+                    user_names[m.id] = user.email
                 else:
                     user_names[m.id] = m.user_id
             except Exception:
                 user_names[m.id] = m.user_id
 
         created_tasks: list[dict[str, Any]] = []
-        base_dt = meeting.start_time if isinstance(meeting.start_time, datetime) else None
+        base_dt = (
+            meeting.start_time if isinstance(meeting.start_time, datetime) else None
+        )
 
         for idx, item in enumerate(action_items):
             title = (item.get("task_title") or item.get("title") or "").strip()
@@ -581,19 +602,23 @@ class OfflineMeetingUseCase:
             existing_match = existing_task_map.get(title_lower)
             if not existing_match:
                 for ext_name, ext_task in existing_task_map.items():
-                    if ("back-end" in title_lower and "back-end" in ext_name) or \
-                       ("backend" in title_lower and "backend" in ext_name) or \
-                       ("front-end" in title_lower and "front-end" in ext_name) or \
-                       ("frontend" in title_lower and "frontend" in ext_name) or \
-                       ("cyber" in title_lower and "cyber" in ext_name) or \
-                       ("github" in title_lower and "github" in ext_name) or \
-                       ("api" in title_lower and "api" in ext_name):
+                    if (
+                        ("back-end" in title_lower and "back-end" in ext_name)
+                        or ("backend" in title_lower and "backend" in ext_name)
+                        or ("front-end" in title_lower and "front-end" in ext_name)
+                        or ("frontend" in title_lower and "frontend" in ext_name)
+                        or ("cyber" in title_lower and "cyber" in ext_name)
+                        or ("github" in title_lower and "github" in ext_name)
+                        or ("api" in title_lower and "api" in ext_name)
+                    ):
                         existing_match = ext_task
                         break
 
             if existing_match:
                 # Update existing task with newly resolved assignees or deadline if previously missing
-                updated_assignees = assignee_ids if assignee_ids else existing_match.assignee_ids
+                updated_assignees = (
+                    assignee_ids if assignee_ids else existing_match.assignee_ids
+                )
                 updated_due_date = due_date if due_date else existing_match.due_date
                 task_entity = await self.task_repo.update(
                     task_id=existing_match.id,
@@ -605,7 +630,9 @@ class OfflineMeetingUseCase:
                         "id": task_entity.id,
                         "name": task_entity.name,
                         "assignee_ids": task_entity.assignee_ids,
-                        "due_date": str(task_entity.due_date) if task_entity.due_date else None,
+                        "due_date": str(task_entity.due_date)
+                        if task_entity.due_date
+                        else None,
                         "status": task_entity.status.value,
                     }
                 )
@@ -627,7 +654,9 @@ class OfflineMeetingUseCase:
                         "id": task_entity.id,
                         "name": task_entity.name,
                         "assignee_ids": task_entity.assignee_ids,
-                        "due_date": str(task_entity.due_date) if task_entity.due_date else None,
+                        "due_date": str(task_entity.due_date)
+                        if task_entity.due_date
+                        else None,
                         "status": task_entity.status.value,
                     }
                 )
@@ -683,10 +712,14 @@ class OfflineMeetingUseCase:
 
         if not items_to_sync and meeting.report:
             if isinstance(meeting.report, dict):
-                if "action_items" in meeting.report and isinstance(meeting.report["action_items"], list):
+                if "action_items" in meeting.report and isinstance(
+                    meeting.report["action_items"], list
+                ):
                     items_to_sync = meeting.report["action_items"]
                 elif meeting.report.get("type") == "doc":
-                    items_to_sync = self._extract_tasks_from_tiptap_doc(meeting.report.get("content", []))
+                    items_to_sync = self._extract_tasks_from_tiptap_doc(
+                        meeting.report.get("content", [])
+                    )
 
         # If still no tasks, run task extraction on meeting transcripts directly
         if not items_to_sync:

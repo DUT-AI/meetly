@@ -2,12 +2,12 @@
 
 import { usePathname } from 'next/navigation';
 
+import { DutaiWaffle } from '@/components/common/DutaiWaffle';
+import { SourceCode } from '@/components/source-code';
 import { UserButton } from '@/features/auth/components/user-button';
 import { NotificationPopover } from '@/features/notifications/components/notification-popover';
 
-import { DutaiWaffle } from './common/DutaiWaffle';
 import { MobileSidebar } from './mobile-sidebar';
-import { SourceCode } from './source-code';
 
 const pathnameMap = {
   tasks: {

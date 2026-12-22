@@ -1,10 +1,9 @@
 from loguru import logger
 
 from core.exceptions import ForbiddenException, NotFoundException
-from modules.identity.client.manage_client import ManageClient
-from modules.members.domain.interfaces import IMemberRepository
-from modules.notifications.dispatcher import NotificationDispatcher
-from modules.notifications.domain.entities import NotificationMessage
+from modules.identity.contracts import IIdentityGateway
+from modules.members.contracts import IMemberGateway
+from modules.notifications.contracts import INotificationGateway, NotificationMessage
 from modules.tasks.domain.interfaces import ITaskCommentRepository, ITaskRepository
 from modules.tasks.dtos.comment_dtos import TaskCommentResponseDTO, TaskCommentUserDTO
 
@@ -16,8 +15,8 @@ class ListTaskCommentsUseCase:
         self,
         comment_repo: ITaskCommentRepository,
         task_repo: ITaskRepository,
-        member_repo: IMemberRepository,
-        manage_client: ManageClient,
+        member_repo: IMemberGateway,
+        manage_client: IIdentityGateway,
     ) -> None:
         self.comment_repo = comment_repo
         self.task_repo = task_repo
@@ -78,9 +77,9 @@ class CreateTaskCommentUseCase:
         self,
         comment_repo: ITaskCommentRepository,
         task_repo: ITaskRepository,
-        member_repo: IMemberRepository,
-        manage_client: ManageClient,
-        notification_dispatcher: NotificationDispatcher,
+        member_repo: IMemberGateway,
+        manage_client: IIdentityGateway,
+        notification_dispatcher: INotificationGateway,
     ) -> None:
         self.comment_repo = comment_repo
         self.task_repo = task_repo
@@ -202,8 +201,8 @@ class UpdateTaskCommentUseCase:
         self,
         comment_repo: ITaskCommentRepository,
         task_repo: ITaskRepository,
-        member_repo: IMemberRepository,
-        manage_client: ManageClient,
+        member_repo: IMemberGateway,
+        manage_client: IIdentityGateway,
     ) -> None:
         self.comment_repo = comment_repo
         self.task_repo = task_repo
@@ -271,7 +270,7 @@ class DeleteTaskCommentUseCase:
         self,
         comment_repo: ITaskCommentRepository,
         task_repo: ITaskRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.comment_repo = comment_repo
         self.task_repo = task_repo

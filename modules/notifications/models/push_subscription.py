@@ -14,4 +14,3 @@ class PushSubscriptionModel(Base, ULIDPrimaryKeyMixin, TimestampMixin):
     p256dh: Mapped[str] = mapped_column(Text, nullable=False)
     auth: Mapped[str] = mapped_column(Text, nullable=False)
     user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
-

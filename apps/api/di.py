@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from core.database.session import DatabaseProvider
 from core.storage.di import StorageProvider
+from modules.ai_engine.di import AIEngineProvider
 from modules.assets.di import AssetProvider
 from modules.identity.di import IdentityProvider
 from modules.mcp.di import McpProvider
@@ -21,6 +22,7 @@ def create_container() -> AsyncContainer:
     return make_async_container(
         DatabaseProvider(),
         StorageProvider(),
+        AIEngineProvider(),
         IdentityProvider(),
         WorkspaceProvider(),
         MemberProvider(),

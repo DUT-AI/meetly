@@ -1,8 +1,10 @@
 import asyncio
+from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from loguru import logger
 
 from apps.api.di import setup_di
 from apps.api.health import check_database, check_minio, check_redis
@@ -21,8 +23,6 @@ from apps.api.routers import (
     users_router,
     workspaces_router,
 )
-from contextlib import asynccontextmanager
-from loguru import logger
 from core.config import settings
 from core.exceptions import setup_exception_handlers
 from core.telemetry import setup_telemetry
@@ -30,27 +30,19 @@ from core.telemetry import setup_telemetry
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Auto-heal any missing tables (e.g. member_voice_profiles) on service startup
+    """Manage application startup and graceful resource shutdown."""
+    logger.info(f"[Meetly API] Starting up (env={settings.app_env})")
     try:
+        yield
+    finally:
+        container = getattr(app.state, "dishka_container", None)
+        if container is not None:
+            await container.close()
+            logger.info("[Meetly API] Dishka DI container closed.")
         from core.database.session import engine
-        from core.database.base import Base
-        import modules.assets.models  # noqa: F401
-        import modules.identity.models  # noqa: F401
-        import modules.mcp.models  # noqa: F401
-        import modules.meetings.models  # noqa: F401
-        import modules.members.models  # noqa: F401
-        import modules.notifications.models  # noqa: F401
-        import modules.projects.models  # noqa: F401
-        import modules.tasks.models  # noqa: F401
-        import modules.transcription.models  # noqa: F401
-        import modules.workspaces.models  # noqa: F401
 
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-        logger.info("[Database] Verified all DB tables exist.")
-    except Exception as exc:
-        logger.warning(f"[Database] Startup create_all check skipped: {exc}")
-    yield
+        await engine.dispose()
+        logger.info("[Meetly API] Database engine disposed.")
 
 
 app = FastAPI(
@@ -71,11 +63,13 @@ setup_di(app)
 
 
 class AppCORSMiddleware(CORSMiddleware):
-    """Enhanced CORS Middleware supporting all local development ports and Chrome extensions."""
+    """CORS Middleware: strict allowlist in production; local/LAN/extension wildcard in dev only."""
 
     def is_allowed_origin(self, origin: str) -> bool:
         if super().is_allowed_origin(origin):
             return True
+        if settings.is_production:
+            return False
         return origin.startswith(
             (
                 "http://localhost:",

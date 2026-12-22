@@ -4,10 +4,10 @@ import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import type { PropsWithChildren } from 'react';
 
 import { AgentationDev } from '@/components/agentation-client';
-import { PwaProvider } from '@/components/pwa-provider';
 import { QueryProvider } from '@/components/query-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { siteConfig } from '@/config';
+import { PwaProvider } from '@/layout/pwa-provider';
 import { cn } from '@/lib/utils';
 
 import './globals.css';

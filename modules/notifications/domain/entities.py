@@ -77,3 +77,63 @@ class NotificationMessage:
             image_url=data.get("image_url"),
             sticker_id=data.get("sticker_id"),
         )
+
+
+@dataclass
+class RoomNotificationMessage:
+    """Workspace-level room notification dispatched asynchronously to Discord/Zalo groups."""
+
+    event_type: str
+    workspace_id: str
+    workspace_name: str
+    title: str
+    content: str
+    discord_room_id: str | None = None
+    zalo_room_id: str | None = None
+    action_url: str | None = None
+    actor_name: str | None = None
+    project_name: str | None = None
+    assignee_name: str | None = None
+    old_status_label: str | None = None
+    new_status_label: str | None = None
+    embed_color: int = 0x2563EB
+    send_zalo_sticker: bool = False
+
+    def to_dict(self) -> dict:
+        return {
+            "event_type": self.event_type,
+            "workspace_id": self.workspace_id,
+            "workspace_name": self.workspace_name,
+            "title": self.title,
+            "content": self.content,
+            "discord_room_id": self.discord_room_id,
+            "zalo_room_id": self.zalo_room_id,
+            "action_url": self.action_url,
+            "actor_name": self.actor_name,
+            "project_name": self.project_name,
+            "assignee_name": self.assignee_name,
+            "old_status_label": self.old_status_label,
+            "new_status_label": self.new_status_label,
+            "embed_color": self.embed_color,
+            "send_zalo_sticker": self.send_zalo_sticker,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "RoomNotificationMessage":
+        return cls(
+            event_type=data.get("event_type", ""),
+            workspace_id=data.get("workspace_id", ""),
+            workspace_name=data.get("workspace_name", ""),
+            title=data.get("title", ""),
+            content=data.get("content", ""),
+            discord_room_id=data.get("discord_room_id"),
+            zalo_room_id=data.get("zalo_room_id"),
+            action_url=data.get("action_url"),
+            actor_name=data.get("actor_name"),
+            project_name=data.get("project_name"),
+            assignee_name=data.get("assignee_name"),
+            old_status_label=data.get("old_status_label"),
+            new_status_label=data.get("new_status_label"),
+            embed_color=int(data.get("embed_color", 0x2563EB)),
+            send_zalo_sticker=bool(data.get("send_zalo_sticker", False)),
+        )

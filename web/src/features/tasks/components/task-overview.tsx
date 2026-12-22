@@ -1,155 +1,146 @@
-import { Pencil, XIcon } from 'lucide-react';
-import { useState } from 'react';
+'use client';
 
-import { DottedSeparator } from '@/components/dotted-separator';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { MemberAvatar } from '@/features/members/components/member-avatar';
-import { useUpdateTask } from '@/features/tasks/api/use-update-task';
-import { TaskLabels } from '@/features/tasks/components/task-labels';
-import { TaskPriorityBadge } from '@/features/tasks/components/task-priority-badge';
-import { useEditTaskModal } from '@/features/tasks/hooks/use-edit-task-modal';
+import { format } from 'date-fns';
+import { Archive, CalendarClock, Clock, FolderKanban } from 'lucide-react';
+import Link from 'next/link';
+
+import { ProjectAvatar } from '@/features/projects/components/project-avatar';
+import {
+  TaskAssigneePicker,
+  TaskDueDatePicker,
+  TaskKeyBadge,
+  TaskLabelsPicker,
+  TaskPriorityPicker,
+  TaskStartDatePicker,
+  TaskStatusPicker,
+} from '@/features/tasks/components/task-property-pickers';
 import type { PopulatedTask } from '@/features/tasks/types';
-import { snakeCaseToTitleCase } from '@/lib/utils';
-
-import { OverviewProperty } from './overview-property';
-import { TaskDate } from './task-date';
 
 interface TaskOverviewProps {
   task: PopulatedTask;
 }
 
-export const TaskOverview = ({ task }: TaskOverviewProps) => {
-  const { open } = useEditTaskModal();
-  const [isEditingDesc, setIsEditingDesc] = useState(false);
-  const [descValue, setDescValue] = useState(task.description);
-  const { mutate: editTask, isPending } = useUpdateTask();
+const formatTimestamp = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return format(date, 'dd/MM/yyyy HH:mm');
+};
 
-  const handleSaveDesc = () => {
-    editTask(
-      {
-        json: { description: descValue },
-        param: { taskId: task.$id || task.id },
-      },
-      {
-        onSuccess: () => setIsEditingDesc(false),
-      },
-    );
-  };
+export const TaskOverview = ({ task }: TaskOverviewProps) => {
+  const resolvedTaskId = task.id || task.$id;
+  const resolvedWorkspaceId = task.workspaceId || task.workspace_id || '';
+  const resolvedProjectId = task.projectId || task.project_id || task.project?.id || task.project?.$id || '';
+
+  const createdLabel = formatTimestamp(task.$createdAt || task.created_at);
+  const updatedLabel = formatTimestamp(task.$updatedAt || task.updated_at);
+  const archivedLabel = formatTimestamp(task.archivedAt || task.archived_at);
 
   return (
-    <div className="flex flex-col rounded-lg border bg-white p-6 shadow-sm">
-      {/* Overview Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-neutral-900">Overview</h2>
-
-        <Button onClick={() => open(task.$id || task.id)} size="sm" variant="secondary">
-          <Pencil className="mr-2 size-4" />
-          Edit
-        </Button>
-      </div>
-
-      <DottedSeparator className="my-4" />
-
-      {/* Properties Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <OverviewProperty label="Assignee">
-          {task.assignees && task.assignees.length > 0 ? (
-            <div className="flex flex-col gap-y-1.5">
-              <div className="flex items-center -space-x-1.5">
-                {task.assignees.map((m) => (
-                  <MemberAvatar
-                    key={m.id}
-                    name={m.name || 'Member'}
-                    image={m.avatar_url || (m as any)?.avatarUrl}
-                    className="size-6 border-2 border-white shadow-xs"
-                  />
-                ))}
-              </div>
-              <p className="text-sm font-medium text-neutral-800 line-clamp-2">{task.assignees.map((m) => m.name).join(', ')}</p>
-            </div>
-          ) : (
-            <p className="text-sm font-medium text-neutral-400 italic">Chưa giao</p>
-          )}
-        </OverviewProperty>
-
-        <OverviewProperty label="Due Date">
-          <TaskDate value={task.dueDate} className="text-sm font-medium" />
-        </OverviewProperty>
-
-        <OverviewProperty label="Status">
-          <Badge variant={task.status}>{snakeCaseToTitleCase(task.status)}</Badge>
-        </OverviewProperty>
-
-        <OverviewProperty label="Priority">
-          <TaskPriorityBadge priority={task.priority} />
-        </OverviewProperty>
-
-        <div className="col-span-full">
-          <OverviewProperty label="Labels">
-            {task.labels && task.labels.length > 0 ? (
-              <TaskLabels labels={task.labels} />
-            ) : (
-              <span className="text-xs text-muted-foreground italic">Chưa gắn nhãn</span>
-            )}
-          </OverviewProperty>
-        </div>
-      </div>
-
-      <DottedSeparator className="my-6" />
-
-      {/* Description Section */}
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-semibold text-neutral-900">Description</h3>
-          <Button
-            onClick={() => {
-              setDescValue(task.description);
-              setIsEditingDesc((prev) => !prev);
-            }}
-            size="sm"
-            variant="secondary"
-          >
-            {isEditingDesc ? <XIcon className="mr-2 size-4" /> : <Pencil className="mr-2 size-4" />}
-            {isEditingDesc ? 'Cancel' : 'Edit'}
-          </Button>
+    <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-80">
+      <div className="rounded-xl border border-neutral-200/80 bg-white shadow-xs">
+        <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Thuộc tính</h2>
+          <TaskKeyBadge identifier={task.identifier} />
         </div>
 
-        {isEditingDesc ? (
-          <div className="flex flex-col gap-y-3">
-            <Textarea
-              autoFocus
-              placeholder="Add a description..."
-              value={descValue || ''}
-              rows={10}
-              onChange={(e) => {
-                setDescValue(e.target.value);
-                e.target.style.height = 'auto';
-                e.target.style.height = `${e.target.scrollHeight}px`;
-              }}
-              onFocus={(e) => {
-                e.target.style.height = 'auto';
-                e.target.style.height = `${e.target.scrollHeight}px`;
-              }}
-              className="resize-none overflow-hidden"
-              disabled={isPending}
+        <div className="space-y-3 p-4">
+          <SidebarPropertyRow label="Trạng thái">
+            <TaskStatusPicker taskId={resolvedTaskId} value={task.status} />
+          </SidebarPropertyRow>
+
+          <SidebarPropertyRow label="Độ ưu tiên">
+            <TaskPriorityPicker taskId={resolvedTaskId} value={task.priority} />
+          </SidebarPropertyRow>
+
+          <SidebarPropertyRow label="Người thực hiện">
+            <TaskAssigneePicker
+              taskId={resolvedTaskId}
+              workspaceId={resolvedWorkspaceId}
+              assignees={task.assignees}
+              assigneeIds={task.assigneeIds}
             />
-            <div className="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => setIsEditingDesc(false)} disabled={isPending}>
-                Cancel
-              </Button>
-              <Button size="sm" onClick={handleSaveDesc} disabled={isPending}>
-                {isPending ? 'Saving...' : 'Save Changes'}
-              </Button>
+          </SidebarPropertyRow>
+
+          <SidebarPropertyRow label="Ngày bắt đầu">
+            <TaskStartDatePicker taskId={resolvedTaskId} value={task.startDate} />
+          </SidebarPropertyRow>
+
+          <SidebarPropertyRow label="Hạn chót">
+            <TaskDueDatePicker taskId={resolvedTaskId} value={task.dueDate} />
+          </SidebarPropertyRow>
+
+          <SidebarPropertyRow label="Nhãn" alignTop>
+            <TaskLabelsPicker taskId={resolvedTaskId} workspaceId={resolvedWorkspaceId} labels={task.labels} />
+          </SidebarPropertyRow>
+        </div>
+
+        <div className="space-y-2.5 border-t border-neutral-100 bg-neutral-50/50 px-4 py-3 text-xs">
+          {task.project && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground">
+                <FolderKanban className="size-3.5" />
+                Dự án
+              </span>
+              <Link
+                href={`/workspaces/${resolvedWorkspaceId}/projects/${resolvedProjectId}`}
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-medium text-neutral-800 transition hover:bg-neutral-200/60"
+              >
+                <ProjectAvatar
+                  name={task.project.name}
+                  image={task.project.imageUrl}
+                  className="size-4 shrink-0"
+                  fallbackClassName="text-[8px]"
+                />
+                <span className="truncate">{task.project.name}</span>
+              </Link>
             </div>
-          </div>
-        ) : (
-          <div className="rounded-md bg-muted/40 p-4 text-sm leading-relaxed text-neutral-800 whitespace-pre-wrap break-all">
-            {task.description || <span className="italic text-muted-foreground">No description set...</span>}
-          </div>
-        )}
+          )}
+
+          {archivedLabel && (
+            <div className="flex items-center justify-between gap-2 text-amber-700">
+              <span className="inline-flex items-center gap-1.5">
+                <Archive className="size-3.5" />
+                Đã lưu trữ
+              </span>
+              <span className="font-medium">{archivedLabel}</span>
+            </div>
+          )}
+
+          {createdLabel && (
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarClock className="size-3.5" />
+                Ngày tạo
+              </span>
+              <span className="font-medium text-neutral-700">{createdLabel}</span>
+            </div>
+          )}
+
+          {updatedLabel && (
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-3.5" />
+                Cập nhật
+              </span>
+              <span className="font-medium text-neutral-700">{updatedLabel}</span>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </aside>
   );
 };
+
+interface SidebarPropertyRowProps {
+  label: string;
+  alignTop?: boolean;
+  children: React.ReactNode;
+}
+
+const SidebarPropertyRow = ({ label, alignTop = false, children }: SidebarPropertyRowProps) => (
+  <div className={`grid grid-cols-[110px_1fr] gap-2 ${alignTop ? 'items-start' : 'items-center'}`}>
+    <span className={`text-xs font-medium text-muted-foreground ${alignTop ? 'pt-1.5' : ''}`}>{label}</span>
+    <div className="min-w-0">{children}</div>
+  </div>
+);

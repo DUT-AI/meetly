@@ -1,8 +1,8 @@
 import type { PropsWithChildren } from 'react';
 
-import { ModalProvider } from '@/components/modal-provider';
-import { Navbar } from '@/components/navbar';
-import { Sidebar } from '@/components/sidebar';
+import { ModalProvider } from '@/layout/modal-provider';
+import { Navbar } from '@/layout/navbar';
+import { Sidebar } from '@/layout/sidebar';
 
 const DashboardLayout = ({ children }: PropsWithChildren) => {
   return (

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
-import { playNotificationSound } from '@/components/pwa-provider';
+import { playNotificationSound } from '@/lib/notification-sound';
 
 import { notificationApi } from './notification-api';
 

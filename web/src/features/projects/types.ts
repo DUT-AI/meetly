@@ -2,6 +2,7 @@ export type Project = {
   id: string;
   $id: string;
   name: string;
+  identifier?: string;
   workspaceId: string;
   workspace_id?: string;
   imageUrl?: string;
@@ -34,6 +35,7 @@ export function normalizeProject(p: any): Project {
     ...p,
     id,
     $id: id,
+    identifier: p.identifier || 'PRJ',
     workspaceId: p.workspaceId ?? p.workspace_id,
     workspace_id: p.workspace_id ?? p.workspaceId,
     imageUrl: img,

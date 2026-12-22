@@ -1,14 +1,27 @@
 import { api } from '@/lib/api';
 
-import { type PopulatedTask, type TaskComment, TaskPriority, TaskStatus, normalizeTask, normalizeTaskComment } from '../types';
+import {
+  type PopulatedTask,
+  type TaskActivity,
+  type TaskComment,
+  TaskPriority,
+  TaskStatus,
+  normalizeTask,
+  normalizeTaskActivity,
+  normalizeTaskComment,
+} from '../types';
 
 export interface GetTasksParams {
   workspaceId: string;
   projectId?: string | null;
-  assigneeId?: string | null;
-  status?: TaskStatus | null;
+  assigneeId?: string | string[] | null;
+  status?: TaskStatus | TaskStatus[] | null;
+  priority?: TaskPriority | TaskPriority[] | null;
+  labels?: string[] | null;
   search?: string | null;
   dueDate?: string | null;
+  includeArchived?: boolean;
+  archivedOnly?: boolean;
 }
 
 export interface CreateTaskPayload {
@@ -19,6 +32,7 @@ export interface CreateTaskPayload {
   workspaceId: string;
   projectId: string;
   assigneeIds?: string[];
+  startDate?: Date | string | null;
   dueDate?: Date | string | null;
   description?: string;
 }
@@ -30,7 +44,9 @@ export interface UpdateTaskPayload {
   labels?: string[];
   projectId?: string;
   assigneeIds?: string[];
+  startDate?: Date | string | null;
   dueDate?: Date | string | null;
+  archived?: boolean;
   description?: string;
 }
 
@@ -41,16 +57,33 @@ export interface BulkUpdateTaskItem {
   position: number;
 }
 
+function serializeCsvParam(value: string | string[] | null | undefined): string | undefined {
+  if (!value) return undefined;
+  if (Array.isArray(value)) {
+    const cleaned = value.filter(Boolean);
+    return cleaned.length > 0 ? cleaned.join(',') : undefined;
+  }
+  return value;
+}
+
 export const taskApi = {
   getTasks: async (params: GetTasksParams): Promise<{ documents: PopulatedTask[]; total: number }> => {
     const queryParams: Record<string, any> = {
       workspaceId: params.workspaceId,
     };
     if (params.projectId) queryParams.projectId = params.projectId;
-    if (params.assigneeId) queryParams.assigneeId = params.assigneeId;
-    if (params.status) queryParams.status = params.status;
+    const assigneeParam = serializeCsvParam(params.assigneeId);
+    if (assigneeParam) queryParams.assigneeId = assigneeParam;
+    const statusParam = serializeCsvParam(params.status);
+    if (statusParam) queryParams.status = statusParam;
+    const priorityParam = serializeCsvParam(params.priority);
+    if (priorityParam) queryParams.priority = priorityParam;
+    const labelsParam = serializeCsvParam(params.labels);
+    if (labelsParam) queryParams.labels = labelsParam;
     if (params.search) queryParams.search = params.search;
     if (params.dueDate) queryParams.dueDate = params.dueDate;
+    if (params.includeArchived) queryParams.includeArchived = true;
+    if (params.archivedOnly) queryParams.archivedOnly = true;
 
     const response = await api.get<{ data: { documents: any[]; total: number } }>('/tasks', {
       params: queryParams,
@@ -63,14 +96,23 @@ export const taskApi = {
   },
 
   getMyGlobalTasks: async (params?: {
-    status?: TaskStatus | null;
+    status?: TaskStatus | TaskStatus[] | null;
+    priority?: TaskPriority | TaskPriority[] | null;
+    labels?: string[] | null;
     search?: string | null;
     dueDate?: string | null;
+    includeArchived?: boolean;
   }): Promise<{ documents: PopulatedTask[]; total: number }> => {
     const queryParams: Record<string, any> = {};
-    if (params?.status) queryParams.status = params.status;
+    const statusParam = serializeCsvParam(params?.status);
+    if (statusParam) queryParams.status = statusParam;
+    const priorityParam = serializeCsvParam(params?.priority);
+    if (priorityParam) queryParams.priority = priorityParam;
+    const labelsParam = serializeCsvParam(params?.labels);
+    if (labelsParam) queryParams.labels = labelsParam;
     if (params?.search) queryParams.search = params.search;
     if (params?.dueDate) queryParams.dueDate = params.dueDate;
+    if (params?.includeArchived) queryParams.includeArchived = true;
 
     const response = await api.get<{ data: { documents: any[]; total: number } }>('/tasks/my-tasks', {
       params: queryParams,
@@ -89,6 +131,11 @@ export const taskApi = {
   },
 
   createTask: async (payload: CreateTaskPayload): Promise<PopulatedTask> => {
+    const formattedStartDate = payload.startDate
+      ? payload.startDate instanceof Date
+        ? payload.startDate.toISOString()
+        : payload.startDate
+      : null;
     const formattedDueDate = payload.dueDate ? (payload.dueDate instanceof Date ? payload.dueDate.toISOString() : payload.dueDate) : null;
     const body: Record<string, any> = {
       name: payload.name,
@@ -98,6 +145,7 @@ export const taskApi = {
       workspace_id: payload.workspaceId,
       project_id: payload.projectId,
       assignee_ids: payload.assigneeIds || [],
+      start_date: formattedStartDate,
       due_date: formattedDueDate,
       description: payload.description,
     };
@@ -114,9 +162,17 @@ export const taskApi = {
     if (payload.labels !== undefined) body.labels = payload.labels;
     if (payload.projectId !== undefined) body.project_id = payload.projectId;
     if (payload.assigneeIds !== undefined) body.assignee_ids = payload.assigneeIds;
+    if (payload.startDate !== undefined) {
+      body.start_date = payload.startDate
+        ? payload.startDate instanceof Date
+          ? payload.startDate.toISOString()
+          : payload.startDate
+        : null;
+    }
     if (payload.dueDate !== undefined) {
       body.due_date = payload.dueDate ? (payload.dueDate instanceof Date ? payload.dueDate.toISOString() : payload.dueDate) : null;
     }
+    if (payload.archived !== undefined) body.archived = payload.archived;
     if (payload.description !== undefined) body.description = payload.description;
 
     const response = await api.patch<{ data: any }>(`/tasks/${taskId}`, body);
@@ -141,6 +197,12 @@ export const taskApi = {
   deleteTask: async (taskId: string): Promise<{ id: string }> => {
     const response = await api.delete<{ data: { id: string } }>(`/tasks/${taskId}`);
     return response.data?.data ?? response.data;
+  },
+
+  getTaskActivities: async (taskId: string): Promise<TaskActivity[]> => {
+    const response = await api.get<{ data: any[] }>(`/tasks/${taskId}/activities`);
+    const result = response.data?.data ?? response.data;
+    return (result || []).map(normalizeTaskActivity);
   },
 
   getTaskComments: async (taskId: string): Promise<TaskComment[]> => {

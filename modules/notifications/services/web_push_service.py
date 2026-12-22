@@ -1,6 +1,7 @@
 import json
-from loguru import logger
+
 import pywebpush
+from loguru import logger
 
 from core.config.notification import notification_settings
 
@@ -51,7 +52,9 @@ class WebPushService:
                 headers=headers,
                 timeout=10,
             )
-            logger.info(f"[WebPushService] Push delivered to endpoint {endpoint[:30]}...")
+            logger.info(
+                f"[WebPushService] Push delivered to endpoint {endpoint[:30]}..."
+            )
             return True
         except pywebpush.WebPushException as ex:
             logger.warning(
@@ -64,4 +67,3 @@ class WebPushService:
         except Exception as exc:
             logger.error(f"[WebPushService] Unexpected error sending push: {exc}")
             return False
-

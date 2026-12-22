@@ -10,6 +10,7 @@ import { PageError } from '@/components/page-error';
 import { PageLoader } from '@/components/page-loader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { RichTextViewer } from '@/components/ui/rich-text-editor';
 import { useGetMembers } from '@/features/members/api/use-get-members';
 import { MemberAvatar } from '@/features/members/components/member-avatar';
 import type { Member } from '@/features/members/types';
@@ -77,11 +78,10 @@ export const WorkspaceNote = ({ note, workspaceId }: WorkspaceNoteProps) => {
 
         <DottedSeparator className="my-3" />
 
-        {note ? (
-          <p className="text-sm leading-relaxed text-neutral-700 whitespace-pre-wrap break-all">{note}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground italic">Chưa có ghi chú hoặc thông báo chung cho phòng ban này.</p>
-        )}
+        <RichTextViewer
+          content={note}
+          emptyFallback={<p className="text-sm text-muted-foreground italic">Chưa có ghi chú hoặc thông báo chung cho phòng ban này.</p>}
+        />
       </div>
     </div>
   );

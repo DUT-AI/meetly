@@ -5,19 +5,13 @@ from core.exceptions import BadRequestException, ForbiddenException, NotFoundExc
 from core.storage.interface import IStorageProvider
 from core.storage.tiering import StorageTier
 from core.storage.url_builder import parse_storage_uri
-from core.utils.task_analytics import (
-    compute_task_analytics,
-    generate_invite_code,
-)
-from modules.identity.client.manage_client import ManageClient
-from modules.members.domain.enums import MemberRole
-from modules.members.domain.interfaces import IMemberRepository
-from modules.notifications.dispatcher import NotificationDispatcher
-from modules.notifications.domain.entities import NotificationMessage
-from modules.tasks.domain.interfaces import ITaskRepository
+from core.utils.task_analytics import generate_invite_code
+from modules.identity.contracts import IIdentityGateway
+from modules.members.contracts import MemberRole
+from modules.members.contracts import IMemberGateway
+from modules.notifications.contracts import INotificationGateway, NotificationMessage
 from modules.workspaces.domain.interfaces import IWorkspaceRepository
 from modules.workspaces.dtos.workspace_dtos import (
-    WorkspaceAnalyticsDTO,
     WorkspaceInfoResponseDTO,
     WorkspaceListResponseDTO,
     WorkspaceResponseDTO,
@@ -30,7 +24,7 @@ class CreateWorkspaceUseCase:
     def __init__(
         self,
         workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         storage_provider: IStorageProvider,
     ) -> None:
         self.workspace_repo = workspace_repo
@@ -82,7 +76,7 @@ class ListUserWorkspacesUseCase:
     def __init__(
         self,
         workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.workspace_repo = workspace_repo
         self.member_repo = member_repo
@@ -105,7 +99,7 @@ class GetWorkspaceUseCase:
     def __init__(
         self,
         workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.workspace_repo = workspace_repo
         self.member_repo = member_repo
@@ -141,7 +135,7 @@ class UpdateWorkspaceUseCase:
     def __init__(
         self,
         workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         storage_provider: IStorageProvider,
     ) -> None:
         self.workspace_repo = workspace_repo
@@ -228,7 +222,7 @@ class DeleteWorkspaceUseCase:
     def __init__(
         self,
         workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
         storage_provider: IStorageProvider,
     ) -> None:
         self.workspace_repo = workspace_repo
@@ -262,7 +256,7 @@ class ResetInviteCodeUseCase:
     def __init__(
         self,
         workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
+        member_repo: IMemberGateway,
     ) -> None:
         self.workspace_repo = workspace_repo
         self.member_repo = member_repo
@@ -285,9 +279,9 @@ class JoinWorkspaceUseCase:
     def __init__(
         self,
         workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
-        manage_client: ManageClient,
-        notification_dispatcher: NotificationDispatcher,
+        member_repo: IMemberGateway,
+        manage_client: IIdentityGateway,
+        notification_dispatcher: INotificationGateway,
     ) -> None:
         self.workspace_repo = workspace_repo
         self.member_repo = member_repo
@@ -349,25 +343,3 @@ class JoinWorkspaceUseCase:
             pass
 
         return WorkspaceResponseDTO.from_entity(ws)
-
-
-class GetWorkspaceAnalyticsUseCase:
-    """Compute analytics for tasks in a workspace."""
-
-    def __init__(
-        self,
-        workspace_repo: IWorkspaceRepository,
-        member_repo: IMemberRepository,
-        task_repo: ITaskRepository,
-    ) -> None:
-        self.workspace_repo = workspace_repo
-        self.member_repo = member_repo
-        self.task_repo = task_repo
-
-    async def execute(self, workspace_id: str, user_id: str) -> WorkspaceAnalyticsDTO:
-        member = await self.member_repo.get_member(workspace_id, user_id)
-        if not member:
-            raise ForbiddenException("Unauthorized.")
-
-        tasks = await self.task_repo.list_tasks(workspace_id=workspace_id)
-        return compute_task_analytics(tasks, WorkspaceAnalyticsDTO)

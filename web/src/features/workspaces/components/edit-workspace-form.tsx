@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
 import { useDeleteWorkspace } from '@/features/workspaces/api/use-delete-workspace';
 import { useResetInviteCode } from '@/features/workspaces/api/use-reset-invite-code';
 import { useUpdateWorkspace } from '@/features/workspaces/api/use-update-workspace';
@@ -277,19 +277,11 @@ export const EditWorkspaceForm = ({ onCancel, initialValues }: EditWorkspaceForm
                       <FormLabel>Ghi chú / Quy định phòng ban (Note)</FormLabel>
 
                       <FormControl>
-                        <Textarea
-                          {...field}
-                          onChange={(e) => {
-                            field.onChange(e);
-                            e.target.style.height = 'auto';
-                            e.target.style.height = `${e.target.scrollHeight}px`;
-                          }}
-                          onFocus={(e) => {
-                            e.target.style.height = 'auto';
-                            e.target.style.height = `${e.target.scrollHeight}px`;
-                          }}
-                          className="resize-none overflow-hidden"
-                          rows={4}
+                        <RichTextEditor
+                          value={field.value || ''}
+                          onChange={field.onChange}
+                          disabled={isPending}
+                          minHeightClassName="min-h-[150px]"
                           placeholder="Nhập ghi chú, quy định hoặc thông báo chung của phòng ban..."
                         />
                       </FormControl>

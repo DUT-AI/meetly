@@ -1,3 +1,8 @@
+from modules.tasks.use_cases.activity_use_cases import ListTaskActivitiesUseCase
+from modules.tasks.use_cases.analytics_use_cases import (
+    GetProjectAnalyticsUseCase,
+    GetWorkspaceAnalyticsUseCase,
+)
 from modules.tasks.use_cases.comment_use_cases import (
     CreateTaskCommentUseCase,
     DeleteTaskCommentUseCase,
@@ -24,8 +29,11 @@ __all__ = [
     "CreateTaskUseCase",
     "DeleteTaskCommentUseCase",
     "DeleteTaskUseCase",
+    "GetProjectAnalyticsUseCase",
     "GetTaskUseCase",
+    "GetWorkspaceAnalyticsUseCase",
     "ListMyGlobalTasksUseCase",
+    "ListTaskActivitiesUseCase",
     "ListTaskCommentsUseCase",
     "ListTasksUseCase",
     "UpdateTaskCommentUseCase",

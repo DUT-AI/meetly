@@ -76,15 +76,11 @@ class IVoiceProfileRepository(ABC):
     """Repository interface for Member Centroid Voicebank profiles."""
 
     @abstractmethod
-    async def get_by_user_id(
-        self, workspace_id: str, user_id: str
-    ) -> Any | None:
+    async def get_by_user_id(self, workspace_id: str, user_id: str) -> Any | None:
         pass
 
     @abstractmethod
-    async def list_by_workspace(
-        self, workspace_id: str
-    ) -> list[Any]:
+    async def list_by_workspace(self, workspace_id: str) -> list[Any]:
         pass
 
     @abstractmethod
@@ -101,4 +97,3 @@ class IVoiceProfileRepository(ABC):
     @abstractmethod
     async def delete(self, profile_id: str) -> bool:
         pass
-

@@ -1,7 +1,8 @@
 import asyncio
+
 from loguru import logger
 
-from modules.identity.client.manage_client import ManageClient
+from modules.identity.contracts import IIdentityGateway
 from modules.notifications.domain.entities import NotificationMessage
 from modules.notifications.domain.interfaces import INotificationChannel
 
@@ -15,7 +16,7 @@ class SendNotificationUseCase:
     def __init__(
         self,
         channels: list[INotificationChannel],
-        manage_client: ManageClient,
+        manage_client: IIdentityGateway,
     ) -> None:
         self.channels = channels
         self.manage_client = manage_client
@@ -39,7 +40,11 @@ class SendNotificationUseCase:
 
         # 1. Dispatch Web Push immediately for instant real-time alert on mobile devices
         web_push = next(
-            (c for c in target_channels if getattr(c, "channel_name", "") == "web_push"),
+            (
+                c
+                for c in target_channels
+                if getattr(c, "channel_name", "") == "web_push"
+            ),
             None,
         )
         if web_push:

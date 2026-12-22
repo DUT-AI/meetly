@@ -24,6 +24,11 @@ export const useUploadAsset = () => {
       queryClient.invalidateQueries({
         queryKey: ['assets', variables.workspaceId, variables.entityType, variables.entityId],
       });
+      if (String(variables.entityType).toUpperCase() === 'TASK' && variables.entityId) {
+        queryClient.invalidateQueries({
+          queryKey: ['task-activities', variables.entityId],
+        });
+      }
     },
     onError: (error: any) => {
       const msg = error?.response?.data?.detail || 'Không thể tải lên tệp đính kèm';

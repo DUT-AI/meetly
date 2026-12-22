@@ -1,12 +1,12 @@
 from typing import Any
+
 from fastapi import HTTPException, status
 from loguru import logger
 
 from core.storage.interface import IStorageProvider
-from modules.meetings.domain.interfaces import IMeetingRepository
-from modules.members.domain.enums import MemberRole
-from modules.members.domain.interfaces import IMemberRepository
-from modules.workspaces.domain.interfaces import IWorkspaceRepository
+from modules.meetings.contracts import IMeetingGateway
+from modules.members.contracts import MemberRole
+from modules.members.contracts import IMemberGateway
 from modules.transcription.domain.enums import SessionStatus
 from modules.transcription.domain.interfaces import (
     ITranscriptionSessionRepository,
@@ -19,6 +19,7 @@ from modules.transcription.dtos.session_dtos import (
 )
 from modules.transcription.infrastructure.event_broadcaster import event_broadcaster
 from modules.transcription.infrastructure.ticket_store import ticket_store
+from modules.workspaces.contracts import IWorkspaceReader
 
 
 class TranscriptionSessionUseCases:
@@ -28,10 +29,10 @@ class TranscriptionSessionUseCases:
         self,
         session_repo: ITranscriptionSessionRepository,
         segment_repo: ITranscriptSegmentRepository,
-        meeting_repo: IMeetingRepository,
-        member_repo: IMemberRepository,
+        meeting_repo: IMeetingGateway,
+        member_repo: IMemberGateway,
         storage_provider: IStorageProvider,
-        workspace_repo: IWorkspaceRepository,
+        workspace_repo: IWorkspaceReader,
     ) -> None:
         self.session_repo = session_repo
         self.segment_repo = segment_repo
@@ -57,7 +58,9 @@ class TranscriptionSessionUseCases:
         if meeting:
             # Check 1a: Meeting creator always has permission to transcribe their own meeting
             if str(meeting.created_by) == str(actor_id):
-                existing_member = await self.member_repo.get_member(meeting.workspace_id, actor_id)
+                existing_member = await self.member_repo.get_member(
+                    meeting.workspace_id, actor_id
+                )
                 if not existing_member:
                     try:
                         await self.member_repo.add_member(
@@ -73,13 +76,17 @@ class TranscriptionSessionUseCases:
                 return meeting.workspace_id, meeting
 
             # Check 1b: User is a member of meeting's actual workspace
-            target_ws_member = await self.member_repo.get_member(meeting.workspace_id, actor_id)
+            target_ws_member = await self.member_repo.get_member(
+                meeting.workspace_id, actor_id
+            )
             if target_ws_member:
                 return meeting.workspace_id, meeting
 
             # Check 1c: Direct membership in requested workspace_id matching meeting
             if meeting.workspace_id == workspace_id:
-                req_ws_member = await self.member_repo.get_member(workspace_id, actor_id)
+                req_ws_member = await self.member_repo.get_member(
+                    workspace_id, actor_id
+                )
                 if req_ws_member:
                     return workspace_id, meeting
 

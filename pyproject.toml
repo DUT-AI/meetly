@@ -64,6 +64,7 @@ dev = [
     "pytest-cov>=5.0.0",
     "mypy>=1.11.0",
     "aiosqlite>=0.22.1",
+    "import-linter>=2.3.0",
 ]
 
 [tool.uv]
@@ -102,3 +103,212 @@ python_version = "3.12"
 ignore_missing_imports = true
 explicit_package_bases = true
 exclude = [".venv", "web"]
+
+[tool.importlinter]
+root_packages = ["modules", "apps", "core"]
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Module dependency layers"
+type = "layers"
+layers = [
+    "modules.mcp | modules.transcription",
+    "modules.tasks | modules.meetings",
+    "modules.workspaces | modules.projects",
+    "modules.members | modules.notifications",
+    "modules.identity | modules.ai_engine | modules.assets",
+]
+
+[[tool.importlinter.contracts]]
+name = "Modules must not import apps"
+type = "forbidden"
+source_modules = ["modules"]
+forbidden_modules = ["apps"]
+
+[[tool.importlinter.contracts]]
+name = "Identity internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.members",
+    "modules.notifications",
+    "modules.workspaces",
+    "modules.projects",
+    "modules.tasks",
+    "modules.meetings",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+    "modules.ai_engine",
+]
+forbidden_modules = [
+    "modules.identity.client",
+    "modules.identity.dtos",
+    "modules.identity.domain",
+    "modules.identity.models",
+    "modules.identity.repository",
+    "modules.identity.use_cases",
+]
+
+[[tool.importlinter.contracts]]
+name = "Notifications internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.identity",
+    "modules.members",
+    "modules.workspaces",
+    "modules.projects",
+    "modules.tasks",
+    "modules.meetings",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+    "modules.ai_engine",
+]
+forbidden_modules = [
+    "modules.notifications.services",
+    "modules.notifications.channels",
+    "modules.notifications.repository",
+    "modules.notifications.models",
+    "modules.notifications.dispatcher",
+    "modules.notifications.domain",
+    "modules.notifications.use_cases",
+    "modules.notifications.dtos",
+    "modules.notifications.queue",
+]
+
+[[tool.importlinter.contracts]]
+name = "Members internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.identity",
+    "modules.notifications",
+    "modules.workspaces",
+    "modules.projects",
+    "modules.tasks",
+    "modules.meetings",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+    "modules.ai_engine",
+]
+forbidden_modules = [
+    "modules.members.domain",
+    "modules.members.dtos",
+    "modules.members.models",
+    "modules.members.repository",
+    "modules.members.use_cases",
+]
+
+[[tool.importlinter.contracts]]
+name = "Workspaces internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.identity",
+    "modules.members",
+    "modules.notifications",
+    "modules.projects",
+    "modules.tasks",
+    "modules.meetings",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+    "modules.ai_engine",
+]
+forbidden_modules = [
+    "modules.workspaces.domain",
+    "modules.workspaces.dtos",
+    "modules.workspaces.models",
+    "modules.workspaces.repository",
+    "modules.workspaces.use_cases",
+]
+
+[[tool.importlinter.contracts]]
+name = "Projects internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.identity",
+    "modules.members",
+    "modules.notifications",
+    "modules.workspaces",
+    "modules.tasks",
+    "modules.meetings",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+    "modules.ai_engine",
+]
+forbidden_modules = [
+    "modules.projects.domain",
+    "modules.projects.dtos",
+    "modules.projects.models",
+    "modules.projects.repository",
+    "modules.projects.use_cases",
+]
+
+[[tool.importlinter.contracts]]
+name = "Tasks internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.identity",
+    "modules.members",
+    "modules.notifications",
+    "modules.workspaces",
+    "modules.projects",
+    "modules.meetings",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+    "modules.ai_engine",
+]
+forbidden_modules = [
+    "modules.tasks.domain",
+    "modules.tasks.dtos",
+    "modules.tasks.models",
+    "modules.tasks.repository",
+    "modules.tasks.use_cases",
+]
+
+[[tool.importlinter.contracts]]
+name = "Meetings internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.identity",
+    "modules.members",
+    "modules.notifications",
+    "modules.workspaces",
+    "modules.projects",
+    "modules.tasks",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+    "modules.ai_engine",
+]
+forbidden_modules = [
+    "modules.meetings.domain",
+    "modules.meetings.dtos",
+    "modules.meetings.models",
+    "modules.meetings.repository",
+    "modules.meetings.use_cases",
+]
+
+[[tool.importlinter.contracts]]
+name = "AI Engine internal isolation"
+type = "forbidden"
+source_modules = [
+    "modules.identity",
+    "modules.members",
+    "modules.notifications",
+    "modules.workspaces",
+    "modules.projects",
+    "modules.tasks",
+    "modules.meetings",
+    "modules.transcription",
+    "modules.mcp",
+    "modules.assets",
+]
+forbidden_modules = [
+    "modules.ai_engine.domain",
+    "modules.ai_engine.infrastructure",
+    "modules.ai_engine.training",
+    "modules.ai_engine.benchmarks",
+]

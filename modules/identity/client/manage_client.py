@@ -144,7 +144,11 @@ class ManageClient:
             # Try to lookup by username/email from list_users
             users = await self.list_users(search=user_id_str)
             for u in users:
-                if str(u.id) == user_id_str or u.name == user_id_str or u.email == user_id_str:
+                if (
+                    str(u.id) == user_id_str
+                    or u.name == user_id_str
+                    or u.email == user_id_str
+                ):
                     user_id = u.id
                     break
             else:
@@ -195,7 +199,9 @@ class ManageClient:
         if user_profile and redis_client:
             try:
                 ttl = manage_settings.user_cache_ttl
-                await redis_client.set(cache_key, user_profile.model_dump_json(), ex=ttl)
+                await redis_client.set(
+                    cache_key, user_profile.model_dump_json(), ex=ttl
+                )
             except Exception as e:
                 logger.warning(f"Redis set error for user {user_id}: {e}")
 

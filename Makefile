@@ -1,4 +1,4 @@
-.PHONY: help dev-api dev-ai dev-web dev-worker dev-mobile docker-up docker-down docker-ai-up docker-ai-down migrate docker-migrate create-migration test ruff check lint web-lint web-check verify
+.PHONY: help dev-api dev-ai dev-web dev-worker dev-mobile docker-up docker-down docker-ai-up docker-ai-down migrate docker-migrate create-migration test ruff check arch-check lint web-lint web-check verify gen-api-types deslop deslop-full deslop-baseline
 
 help:
 	@echo "Available commands:"
@@ -16,10 +16,15 @@ help:
 	@echo "  make test           - Run backend test suite"
 	@echo "  make ruff           - Format and fix python code with ruff"
 	@echo "  make check          - Run static type checking (mypy)"
+	@echo "  make arch-check     - Check module boundaries & layers (import-linter)"
 	@echo "  make lint           - Run backend formatting, linting, and type checking"
 	@echo "  make web-lint       - Format and lint frontend code (Prettier + ESLint)"
 	@echo "  make web-check      - Run frontend TypeScript type checking (tsc)"
-	@echo "  make verify         - Format, lint, and type-check entire source (backend + web)"
+	@echo "  make verify         - Format, lint, arch-check, and type-check entire source (backend + web)"
+	@echo "  make gen-api-types  - Export FastAPI OpenAPI schema and generate FE TypeScript types"
+	@echo "  make deslop         - Check for new architectural slop (Python + TS, using allowlists)"
+	@echo "  make deslop-full    - Run full unfiltered architectural audit (Python + TS)"
+	@echo "  make deslop-baseline - Refresh .deslop-please.allow baselines"
 
 dev-api:
 	uv run --no-sync uvicorn apps.api.main:app --host 0.0.0.0 --port 8000 --reload
@@ -75,7 +80,10 @@ ruff:
 check:
 	uv run --no-sync mypy core modules apps
 
-lint: ruff check
+arch-check:
+	uv run --no-sync lint-imports
+
+lint: ruff check arch-check
 
 web-lint:
 	cd ./web && ./node_modules/.bin/eslint src/ --fix && ./node_modules/.bin/eslint src/
@@ -83,4 +91,37 @@ web-lint:
 web-check:
 	cd ./web && ./node_modules/.bin/tsc --noEmit
 
-verify: ruff check web-lint web-check
+verify: ruff check arch-check web-lint web-check
+
+gen-api-types:
+	uv run --no-sync python scripts/export_openapi.py web/openapi.json
+	cd ./web && if [ -x ./node_modules/.bin/openapi-typescript ]; then ./node_modules/.bin/openapi-typescript openapi.json -o src/lib/api-types.d.ts; else npx --yes openapi-typescript@7.6.1 openapi.json -o src/lib/api-types.d.ts; fi
+
+DESLOP_BIN := $(shell command -v deslop-please 2>/dev/null || echo "$$HOME/.local/bin/deslop-please")
+DESLOP_PY_PKGS := apps core modules tests
+
+deslop:
+	@if [ ! -x "$(DESLOP_BIN)" ]; then echo "Error: deslop-please not found. Install via: curl -fsSL https://raw.githubusercontent.com/deterministic-machines/deslop-please/main/install.sh | sh"; exit 1; fi
+	@for pkg in $(DESLOP_PY_PKGS); do \
+		echo "=== deslop-please (py: $$pkg) ==="; \
+		"$(DESLOP_BIN)" $$pkg --lang py --allow .deslop-please.allow || exit 1; \
+	done
+	@echo "=== deslop-please (ts: web) ==="
+	cd ./web && "$(DESLOP_BIN)" --lang ts --allow .deslop-please.allow
+
+deslop-full:
+	@if [ ! -x "$(DESLOP_BIN)" ]; then echo "Error: deslop-please not found. Install via: curl -fsSL https://raw.githubusercontent.com/deterministic-machines/deslop-please/main/install.sh | sh"; exit 1; fi
+	@status=0; \
+	for pkg in $(DESLOP_PY_PKGS); do \
+		echo "=== deslop-please full (py: $$pkg) ==="; \
+		"$(DESLOP_BIN)" $$pkg --lang py || status=1; \
+	done; \
+	echo "=== deslop-please full (ts: web) ==="; \
+	(cd ./web && "$(DESLOP_BIN)" --lang ts) || status=1; \
+	exit $$status
+
+deslop-baseline:
+	@if [ ! -x "$(DESLOP_BIN)" ]; then echo "Error: deslop-please not found. Install via: curl -fsSL https://raw.githubusercontent.com/deterministic-machines/deslop-please/main/install.sh | sh"; exit 1; fi
+	"$(DESLOP_BIN)" --lang py --update-allow .deslop-please.allow
+	@grep -v ' plane[./]' .deslop-please.allow > .deslop-please.allow.tmp && mv .deslop-please.allow.tmp .deslop-please.allow
+	cd ./web && "$(DESLOP_BIN)" --lang ts --update-allow .deslop-please.allow

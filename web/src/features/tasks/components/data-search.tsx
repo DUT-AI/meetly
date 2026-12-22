@@ -1,11 +1,17 @@
+'use client';
+
 import { SearchIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 
 import { Input } from '@/components/ui/input';
 import { useTaskFilters } from '@/features/tasks/hooks/use-task-filters';
 import { useDebounce } from '@/hooks/use-debounce';
 
-export const DataSearch = () => {
+interface DataSearchProps {
+  inputRef?: RefObject<HTMLInputElement | null>;
+}
+
+export const DataSearch = ({ inputRef }: DataSearchProps) => {
   const [{ search }, setFilters] = useTaskFilters();
   const [value, setValue] = useState(search ?? '');
 
@@ -25,16 +31,28 @@ export const DataSearch = () => {
   }, [debouncedValue]);
 
   return (
-    <div className="relative">
-      <SearchIcon className="absolute left-2.5 top-[20%] size-4 text-muted-foreground" />
+    <div className="relative w-full lg:w-[260px]">
+      <SearchIcon className="pointer-events-none absolute left-2.5 top-2 size-4 text-muted-foreground" />
 
       <Input
+        ref={inputRef}
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Search for a task"
-        className="h-8 w-full px-8 lg:w-[320px]"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.currentTarget.blur();
+          }
+        }}
+        placeholder="Tìm công việc..."
+        className="h-8 w-full pl-8 pr-8 text-xs"
       />
+
+      {!value && (
+        <kbd className="pointer-events-none absolute right-2 top-1.5 hidden rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400 sm:inline-block">
+          /
+        </kbd>
+      )}
     </div>
   );
 };

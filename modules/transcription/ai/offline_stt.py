@@ -47,9 +47,7 @@ class OfflineSTTProcessor:
     3. Returns structured speech segments with accurate start_ms, end_ms, text, and raw audio slices.
     """
 
-    DEFAULT_PROMPT = (
-        "Cuộc họp trực tiếp, thảo luận kỹ thuật, báo cáo tiến độ dự án Meetly, phân chia công việc trong tuần này, kế hoạch tuần này, tuần sau, hoàn thành trước thời hạn."
-    )
+    DEFAULT_PROMPT = "Cuộc họp trực tiếp, thảo luận kỹ thuật, báo cáo tiến độ dự án Meetly, phân chia công việc trong tuần này, kế hoạch tuần này, tuần sau, hoàn thành trước thời hạn."
 
     @staticmethod
     def clean_vietnamese_asr_text(text: str) -> str:
@@ -65,7 +63,6 @@ class OfflineSTTProcessor:
         """
         if not text:
             return ""
-        import re
 
         sino_map = {
             "成": "thành",
@@ -90,13 +87,37 @@ class OfflineSTTProcessor:
         text = re.sub(r"[\u4e00-\u9fff]+", "", text)
         text = re.sub(r"hoàn\s*thành", "hoàn thành", text, flags=re.IGNORECASE)
         text = re.sub(r"\bthùng\s+này\b", "tuần này", text, flags=re.IGNORECASE)
-        text = re.sub(r"\bthùng\s+(sau|tới|trước)\b", r"tuần \1", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(trong|đầu|cuối|sang|cho|hết|qua)\s+thùng\b", r"\1 tuần", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(chú|chút)\s+(thứ\s+(?:[2-7]|hai|ba|tư|bốn|năm|sáu|bảy)|chủ\s+nhật)\b", r"trước \2", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(chú|chút)\s+(ngày\s+mai|hôm\s+nay|cuối\s+tuần|thời\s+hạn|deadline|ngày)\b", r"trước \2", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(sẽ|đang|chuẩn bị|bắt đầu|tiến hành|có)\s+học\s+(về|trực tiếp|offline|online|bàn|giao ban)\b", r"\1 họp \2", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"\bthùng\s+(sau|tới|trước)\b", r"tuần \1", text, flags=re.IGNORECASE
+        )
+        text = re.sub(
+            r"\b(trong|đầu|cuối|sang|cho|hết|qua)\s+thùng\b",
+            r"\1 tuần",
+            text,
+            flags=re.IGNORECASE,
+        )
+        text = re.sub(
+            r"\b(chú|chút)\s+(thứ\s+(?:[2-7]|hai|ba|tư|bốn|năm|sáu|bảy)|chủ\s+nhật)\b",
+            r"trước \2",
+            text,
+            flags=re.IGNORECASE,
+        )
+        text = re.sub(
+            r"\b(chú|chút)\s+(ngày\s+mai|hôm\s+nay|cuối\s+tuần|thời\s+hạn|deadline|ngày)\b",
+            r"trước \2",
+            text,
+            flags=re.IGNORECASE,
+        )
+        text = re.sub(
+            r"\b(sẽ|đang|chuẩn bị|bắt đầu|tiến hành|có)\s+học\s+(về|trực tiếp|offline|online|bàn|giao ban)\b",
+            r"\1 họp \2",
+            text,
+            flags=re.IGNORECASE,
+        )
         text = re.sub(r"\b(cuộc|buổi)\s+học\b", r"\1 họp", text, flags=re.IGNORECASE)
-        text = re.sub(r"\bhọc\s+về\s+dự\s+án\b", "họp về dự án", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"\bhọc\s+về\s+dự\s+án\b", "họp về dự án", text, flags=re.IGNORECASE
+        )
         text = re.sub(r"\bhọc\s+nhóm\b", "họp nhóm", text, flags=re.IGNORECASE)
         text = re.sub(r"\bhọc\s+bàn\b", "họp bàn", text, flags=re.IGNORECASE)
         return " ".join(text.split()).strip()
@@ -146,7 +167,11 @@ class OfflineSTTProcessor:
             return
 
         # If running on CPU and remote GPU service is enabled, delegate to Remote GPU Whisper Large-v3
-        if self.device == "cpu" and stt_settings.stt_remote_enabled and stt_settings.stt_service_url:
+        if (
+            self.device == "cpu"
+            and stt_settings.stt_remote_enabled
+            and stt_settings.stt_service_url
+        ):
             logger.info(
                 f"[OfflineSTT] Running on CPU. Delegating Whisper Large-v3 ASR to Remote GPU at {stt_settings.stt_service_url}"
             )
@@ -163,7 +188,9 @@ class OfflineSTTProcessor:
                 num_workers=2,
             )
             self._is_initialized = True
-            logger.info(f"[OfflineSTT] Faster-Whisper model '{self.model_size}' loaded successfully!")
+            logger.info(
+                f"[OfflineSTT] Faster-Whisper model '{self.model_size}' loaded successfully!"
+            )
         except Exception as e:
             logger.warning(
                 f"[OfflineSTT] Could not initialize local Faster-Whisper model '{self.model_size}': {e}"
@@ -216,6 +243,7 @@ class OfflineSTTProcessor:
         if stt_settings.stt_remote_enabled and stt_settings.stt_service_url:
             try:
                 import base64
+
                 import httpx
 
                 pcm16 = (np.clip(waveform, -1.0, 1.0) * 32767).astype(np.int16)
@@ -241,8 +269,13 @@ class OfflineSTTProcessor:
 
                     if gpu_segments:
                         for s in gpu_segments:
-                            s_text = self.clean_vietnamese_asr_text(s.get("text", "").strip())
-                            if not s_text or any(kw in s_text.lower() for kw in self.HALLUCINATION_KEYWORDS):
+                            s_text = self.clean_vietnamese_asr_text(
+                                s.get("text", "").strip()
+                            )
+                            if not s_text or any(
+                                kw in s_text.lower()
+                                for kw in self.HALLUCINATION_KEYWORDS
+                            ):
                                 continue
                             start_ms = s.get("start_ms", 0)
                             end_ms = s.get("end_ms", int(len(waveform) / 16))
@@ -259,20 +292,34 @@ class OfflineSTTProcessor:
                                     "end_ms": end_ms,
                                     "text": s_text,
                                     "words": s.get("words", []),
-                                    "confidence": round(float(s.get("confidence", data.get("confidence", 0.95))), 2),
+                                    "confidence": round(
+                                        float(
+                                            s.get(
+                                                "confidence",
+                                                data.get("confidence", 0.95),
+                                            )
+                                        ),
+                                        2,
+                                    ),
                                     "audio_chunk": chunk,
                                 }
                             )
                     else:
-                        text = self.clean_vietnamese_asr_text(data.get("text", "").strip())
-                        if text and not any(kw in text.lower() for kw in self.HALLUCINATION_KEYWORDS):
+                        text = self.clean_vietnamese_asr_text(
+                            data.get("text", "").strip()
+                        )
+                        if text and not any(
+                            kw in text.lower() for kw in self.HALLUCINATION_KEYWORDS
+                        ):
                             results.append(
                                 {
                                     "start_ms": 0,
                                     "end_ms": int(len(waveform) / 16),
                                     "text": text,
                                     "words": data.get("words", []),
-                                    "confidence": round(float(data.get("confidence", 0.95)), 2),
+                                    "confidence": round(
+                                        float(data.get("confidence", 0.95)), 2
+                                    ),
                                     "audio_chunk": waveform,
                                 }
                             )
@@ -320,7 +367,9 @@ class OfflineSTTProcessor:
                         continue
 
                     text = self.clean_vietnamese_asr_text(seg.text.strip())
-                    if not text or any(kw in text.lower() for kw in self.HALLUCINATION_KEYWORDS):
+                    if not text or any(
+                        kw in text.lower() for kw in self.HALLUCINATION_KEYWORDS
+                    ):
                         continue
 
                     start_ms = int(seg.start * 1000)
@@ -350,17 +399,20 @@ class OfflineSTTProcessor:
                             "end_ms": end_ms,
                             "text": text,
                             "words": words,
-                            "confidence": round(1.0 - getattr(seg, "no_speech_prob", 0.0), 2),
+                            "confidence": round(
+                                1.0 - getattr(seg, "no_speech_prob", 0.0), 2
+                            ),
                             "audio_chunk": chunk,
                         }
                     )
 
                 if results:
-                    logger.info(f"[OfflineSTT] Transcribed {len(results)} speech segments successfully!")
+                    logger.info(
+                        f"[OfflineSTT] Transcribed {len(results)} speech segments successfully!"
+                    )
                     return results
             except Exception as e:
                 logger.error(f"[OfflineSTT] Local model transcription failed: {e}")
-
 
         # 3. No speech detected or silent audio -> Return empty list (NO FAKE MOCK DATA)
         return []

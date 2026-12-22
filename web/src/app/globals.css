@@ -306,3 +306,62 @@ ul[data-type='taskList'] li > div {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   z-index: 20;
 }
+
+/* ── Compact TipTap Overrides (Task Description, Workspace Note) ── */
+.tiptap.rich-text-compact > :first-child {
+  margin-top: 0 !important;
+}
+
+.tiptap.rich-text-compact > :last-child {
+  margin-bottom: 0 !important;
+}
+
+.tiptap.rich-text-compact h1 {
+  font-size: 1.25rem !important;
+  line-height: 1.75rem !important;
+  font-weight: 700 !important;
+  margin-top: 0.75rem !important;
+  margin-bottom: 0.375rem !important;
+}
+
+.tiptap.rich-text-compact h2 {
+  font-size: 1.1rem !important;
+  line-height: 1.5rem !important;
+  font-weight: 700 !important;
+  margin-top: 0.75rem !important;
+  margin-bottom: 0.375rem !important;
+}
+
+.tiptap.rich-text-compact h3 {
+  font-size: 0.975rem !important;
+  line-height: 1.4rem !important;
+  font-weight: 600 !important;
+  margin-top: 0.5rem !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.tiptap.rich-text-compact p {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.tiptap.rich-text-compact blockquote {
+  margin: 0.5rem 0 !important;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+}
+
+.tiptap.rich-text-compact pre {
+  padding: 0.75rem !important;
+  border-radius: 0.5rem !important;
+  margin: 0.5rem 0 !important;
+  font-size: 0.8125rem !important;
+}
+
+.tiptap.rich-text-compact code:not(pre code) {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  padding: 0.125rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+}

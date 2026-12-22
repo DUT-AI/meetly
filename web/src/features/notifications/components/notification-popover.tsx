@@ -23,10 +23,10 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { playNotificationSound } from '@/components/pwa-provider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { playNotificationSound } from '@/lib/notification-sound';
 
 import { useGetNotifications, useMarkAllNotificationsRead, useMarkNotificationRead } from '../api/use-notifications';
 import { usePushNotification } from '../hooks/use-push-notification';

@@ -37,9 +37,7 @@ class WhisperASREngine:
     Delivers state-of-the-art Vietnamese transcription accuracy (>95%) with sub-100ms GPU latency.
     """
 
-    DEFAULT_VIETNAMESE_PROMPT = (
-        "Cuộc họp trực tiếp, thảo luận kỹ thuật, báo cáo tiến độ dự án Meetly, phân chia công việc trong tuần này, kế hoạch tuần này, tuần sau, hoàn thành trước thời hạn."
-    )
+    DEFAULT_VIETNAMESE_PROMPT = "Cuộc họp trực tiếp, thảo luận kỹ thuật, báo cáo tiến độ dự án Meetly, phân chia công việc trong tuần này, kế hoạch tuần này, tuần sau, hoàn thành trước thời hạn."
 
     @staticmethod
     def clean_vietnamese_asr_text(text: str) -> str:
@@ -80,13 +78,37 @@ class WhisperASREngine:
         text = re.sub(r"[\u4e00-\u9fff]+", "", text)
         text = re.sub(r"hoàn\s*thành", "hoàn thành", text, flags=re.IGNORECASE)
         text = re.sub(r"\bthùng\s+này\b", "tuần này", text, flags=re.IGNORECASE)
-        text = re.sub(r"\bthùng\s+(sau|tới|trước)\b", r"tuần \1", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(trong|đầu|cuối|sang|cho|hết|qua)\s+thùng\b", r"\1 tuần", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(chú|chút)\s+(thứ\s+(?:[2-7]|hai|ba|tư|bốn|năm|sáu|bảy)|chủ\s+nhật)\b", r"trước \2", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(chú|chút)\s+(ngày\s+mai|hôm\s+nay|cuối\s+tuần|thời\s+hạn|deadline|ngày)\b", r"trước \2", text, flags=re.IGNORECASE)
-        text = re.sub(r"\b(sẽ|đang|chuẩn bị|bắt đầu|tiến hành|có)\s+học\s+(về|trực tiếp|offline|online|bàn|giao ban)\b", r"\1 họp \2", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"\bthùng\s+(sau|tới|trước)\b", r"tuần \1", text, flags=re.IGNORECASE
+        )
+        text = re.sub(
+            r"\b(trong|đầu|cuối|sang|cho|hết|qua)\s+thùng\b",
+            r"\1 tuần",
+            text,
+            flags=re.IGNORECASE,
+        )
+        text = re.sub(
+            r"\b(chú|chút)\s+(thứ\s+(?:[2-7]|hai|ba|tư|bốn|năm|sáu|bảy)|chủ\s+nhật)\b",
+            r"trước \2",
+            text,
+            flags=re.IGNORECASE,
+        )
+        text = re.sub(
+            r"\b(chú|chút)\s+(ngày\s+mai|hôm\s+nay|cuối\s+tuần|thời\s+hạn|deadline|ngày)\b",
+            r"trước \2",
+            text,
+            flags=re.IGNORECASE,
+        )
+        text = re.sub(
+            r"\b(sẽ|đang|chuẩn bị|bắt đầu|tiến hành|có)\s+học\s+(về|trực tiếp|offline|online|bàn|giao ban)\b",
+            r"\1 họp \2",
+            text,
+            flags=re.IGNORECASE,
+        )
         text = re.sub(r"\b(cuộc|buổi)\s+học\b", r"\1 họp", text, flags=re.IGNORECASE)
-        text = re.sub(r"\bhọc\s+về\s+dự\s+án\b", "họp về dự án", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"\bhọc\s+về\s+dự\s+án\b", "họp về dự án", text, flags=re.IGNORECASE
+        )
         text = re.sub(r"\bhọc\s+nhóm\b", "họp nhóm", text, flags=re.IGNORECASE)
         text = re.sub(r"\bhọc\s+bàn\b", "họp bàn", text, flags=re.IGNORECASE)
         return " ".join(text.split()).strip()
@@ -239,11 +261,15 @@ class WhisperASREngine:
                         "end_ms": int(seg.end * 1000),
                         "text": text,
                         "words": seg_words,
-                        "confidence": round(1.0 - getattr(seg, "no_speech_prob", 0.0), 2),
+                        "confidence": round(
+                            1.0 - getattr(seg, "no_speech_prob", 0.0), 2
+                        ),
                     }
                 )
 
-            full_text = self.clean_vietnamese_asr_text(" ".join(full_text_parts).strip())
+            full_text = self.clean_vietnamese_asr_text(
+                " ".join(full_text_parts).strip()
+            )
             confidence = (
                 round(float(info.language_probability), 2)
                 if hasattr(info, "language_probability")

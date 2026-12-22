@@ -4,10 +4,12 @@ import redis.asyncio as aioredis
 from loguru import logger
 
 from core.config import redis_settings
-from modules.members.domain.interfaces import IMemberRepository
-from modules.notifications.dispatcher import NotificationDispatcher
-from modules.notifications.domain.entities import NotificationMessage
-from modules.notifications.services.zalo_sticker_service import get_random_angry_sticker
+from modules.members.contracts import IMemberGateway
+from modules.notifications.contracts import (
+    INotificationGateway,
+    NotificationMessage,
+    get_random_angry_sticker,
+)
 from modules.tasks.domain.interfaces import ITaskRepository
 
 
@@ -20,8 +22,8 @@ class CheckTaskDeadlinesUseCase:
     def __init__(
         self,
         task_repo: ITaskRepository,
-        member_repo: IMemberRepository,
-        notification_dispatcher: NotificationDispatcher,
+        member_repo: IMemberGateway,
+        notification_dispatcher: INotificationGateway,
     ) -> None:
         self.task_repo = task_repo
         self.member_repo = member_repo

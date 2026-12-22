@@ -122,3 +122,11 @@ class MinIOStorageAdapter(IStorageProvider):
             )
         except ClientError:
             pass
+
+    async def check_bucket(self, bucket: str) -> None:
+        """Verify that the target S3/MinIO bucket is reachable."""
+        loop = asyncio.get_running_loop()
+        await loop.run_in_executor(
+            None,
+            lambda: self.client.head_bucket(Bucket=bucket),
+        )

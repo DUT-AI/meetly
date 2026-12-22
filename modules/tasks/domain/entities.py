@@ -20,6 +20,9 @@ class TaskEntity:
     created_at: datetime
     updated_at: datetime
     assignee_ids: list[str] = field(default_factory=list)
+    sequence_id: int = 1
+    start_date: datetime | None = None
+    archived_at: datetime | None = None
 
 
 @dataclass
@@ -39,6 +42,10 @@ class PopulatedTaskEntity:
     project: Any = None
     assignee_ids: list[str] = field(default_factory=list)
     assignees: list[Any] = field(default_factory=list)
+    sequence_id: int = 1
+    identifier: str | None = None
+    start_date: datetime | None = None
+    archived_at: datetime | None = None
 
 
 @dataclass
@@ -59,3 +66,15 @@ class TaskCommentEntity:
     created_at: datetime
     updated_at: datetime
     user: TaskCommentUserEntity | None = None
+
+
+@dataclass
+class TaskActivityEntity:
+    id: str
+    task_id: str
+    workspace_id: str
+    actor_id: str
+    field: str
+    old_value: str | None
+    new_value: str | None
+    created_at: datetime

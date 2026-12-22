@@ -10,7 +10,7 @@ from modules.mcp.dtos.tool_dtos import (
     McpTaskResultDTO,
     McpWorkspaceItemDTO,
 )
-from modules.mcp.services.mcp_server import (
+from modules.mcp.protocol.mcp_server import (
     MCP_PROTOCOL_VERSION,
     V1_TOOL_DEFINITIONS,
     McpAuthError,
@@ -130,7 +130,9 @@ async def test_tools_list_exposes_strictly_six_v1_read_and_create_tools():
     )
     assert call_res is not None
     assert call_res["result"]["isError"] is True
-    assert call_res["result"]["structuredContent"]["code"] == McpErrorCode.VALIDATION_ERROR
+    assert (
+        call_res["result"]["structuredContent"]["code"] == McpErrorCode.VALIDATION_ERROR
+    )
 
 
 @pytest.mark.asyncio
@@ -195,4 +197,7 @@ async def test_tools_call_list_workspaces_and_create_task_roundtrip():
     assert create_rpc is not None
     assert create_rpc["result"]["isError"] is False
     assert create_rpc["result"]["structuredContent"]["id"] == "task_99"
-    assert "/workspaces/ws_1/tasks/task_99" in create_rpc["result"]["structuredContent"]["url"]
+    assert (
+        "/workspaces/ws_1/tasks/task_99"
+        in create_rpc["result"]["structuredContent"]["url"]
+    )

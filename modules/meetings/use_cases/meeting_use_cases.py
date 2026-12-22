@@ -3,23 +3,23 @@ from datetime import UTC, datetime, timedelta, timezone
 from fastapi import HTTPException
 from loguru import logger
 
-from modules.identity.client.manage_client import ManageClient
+from modules.identity.contracts import IIdentityGateway
 from modules.meetings.domain.entities import MeetingEntity
 from modules.meetings.domain.interfaces import IMeetingRepository
-from modules.members.domain.enums import MemberRole
-from modules.members.domain.interfaces import IMemberRepository
-from modules.notifications.dispatcher import NotificationDispatcher
-from modules.notifications.domain.entities import NotificationMessage
-from modules.notifications.services.discord_service import DiscordService
-from modules.notifications.services.zalo_bot_client import ZaloBotClient
-from modules.workspaces.domain.interfaces import IWorkspaceRepository
+from modules.members.contracts import MemberRole
+from modules.members.contracts import IMemberGateway
+from modules.notifications.contracts import (
+    INotificationGateway,
+    NotificationMessage,
+    RoomNotificationMessage,
+)
+from modules.workspaces.contracts import IWorkspaceReader
 
 
-async def _send_meeting_discord_zalo_notification(
-    discord_service: DiscordService,
-    zalo_service: ZaloBotClient,
-    workspace_repo: IWorkspaceRepository,
-    manage_client: ManageClient,
+async def _send_meeting_room_notification(
+    notification_dispatcher: INotificationGateway,
+    workspace_repo: IWorkspaceReader,
+    manage_client: IIdentityGateway,
     workspace_id: str,
     meeting_title: str,
     start_time: datetime,
@@ -28,13 +28,13 @@ async def _send_meeting_discord_zalo_notification(
 ) -> None:
     try:
         workspace = await workspace_repo.get_by_id(workspace_id)
-        if not workspace:
+        if not workspace or (
+            not workspace.discord_room_id and not workspace.zalo_room_id
+        ):
             return
 
         actor = await manage_client.get_user(actor_id)
-        actor_name = "Một người dùng"
-        if actor and actor.name:
-            actor_name = actor.name
+        actor_name = actor.name if actor and actor.name else "Một người dùng"
 
         vn_tz = timezone(timedelta(hours=7))
         local_start = (
@@ -44,17 +44,22 @@ async def _send_meeting_discord_zalo_notification(
         )
         time_str = local_start.strftime("%d/%m/%Y %H:%M")
 
-        if workspace.discord_room_id:
-            await discord_service.send_message_to_channel(
-                channel_id=workspace.discord_room_id,
-                content=f"📅 Cuộc họp **{meeting_title}** vừa được {action} bởi {actor_name}.\n⏰ Thời gian: {time_str}",
+        await notification_dispatcher.dispatch_room(
+            RoomNotificationMessage(
+                event_type="meeting_created",
+                workspace_id=workspace_id,
+                workspace_name=workspace.name,
+                title=meeting_title,
+                content=(
+                    f"📅 Cuộc họp **{meeting_title}** vừa được {action} bởi {actor_name}.\n"
+                    f"⏰ Thời gian: {time_str}"
+                ),
+                discord_room_id=workspace.discord_room_id,
+                zalo_room_id=workspace.zalo_room_id,
+                action_url=f"/workspaces/{workspace_id}/meetings",
+                actor_name=actor_name,
             )
-
-        if workspace.zalo_room_id:
-            await zalo_service.send_message(
-                chat_id=workspace.zalo_room_id,
-                text=f"📅 Cuộc họp **{meeting_title}** vừa được {action} bởi {actor_name}.\n⏰ Thời gian: {time_str}",
-            )
+        )
     except Exception as e:
         logger.warning(f"Failed to send meeting room notification: {e}")
 
@@ -63,20 +68,16 @@ class MeetingUseCases:
     def __init__(
         self,
         meeting_repo: IMeetingRepository,
-        member_repo: IMemberRepository,
-        workspace_repo: IWorkspaceRepository,
-        manage_client: ManageClient,
-        notification_dispatcher: NotificationDispatcher,
-        discord_service: DiscordService,
-        zalo_service: ZaloBotClient,
+        member_repo: IMemberGateway,
+        workspace_repo: IWorkspaceReader,
+        manage_client: IIdentityGateway,
+        notification_dispatcher: INotificationGateway,
     ):
         self.meeting_repo = meeting_repo
         self.member_repo = member_repo
         self.workspace_repo = workspace_repo
         self.manage_client = manage_client
         self.notification_dispatcher = notification_dispatcher
-        self.discord_service = discord_service
-        self.zalo_service = zalo_service
 
     async def _check_admin(self, workspace_id: str, user_id: str) -> None:
         member = await self.member_repo.get_member(workspace_id, user_id)
@@ -159,10 +160,9 @@ class MeetingUseCases:
                     )
                 )
 
-        # Notify Discord/Zalo channel
-        await _send_meeting_discord_zalo_notification(
-            self.discord_service,
-            self.zalo_service,
+        # Notify workspace room channels asynchronously via Notifications contract
+        await _send_meeting_room_notification(
+            self.notification_dispatcher,
             self.workspace_repo,
             self.manage_client,
             workspace_id,

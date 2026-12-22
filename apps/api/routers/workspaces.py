@@ -2,19 +2,25 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, File, Form, UploadFile, status
 
 from apps.api.deps.auth import CurrentUser
+from apps.api.schemas import DataResponse, DeletedEntityDTO
+from modules.tasks.use_cases import GetWorkspaceAnalyticsUseCase
 from modules.workspaces.dtos.label_dtos import (
     WorkspaceLabelCreateDTO,
+    WorkspaceLabelResponseDTO,
     WorkspaceLabelUpdateDTO,
 )
 from modules.workspaces.dtos.workspace_dtos import (
+    WorkspaceAnalyticsDTO,
+    WorkspaceInfoResponseDTO,
     WorkspaceJoinDTO,
+    WorkspaceListResponseDTO,
+    WorkspaceResponseDTO,
 )
 from modules.workspaces.use_cases import (
     CreateWorkspaceLabelUseCase,
     CreateWorkspaceUseCase,
     DeleteWorkspaceLabelUseCase,
     DeleteWorkspaceUseCase,
-    GetWorkspaceAnalyticsUseCase,
     GetWorkspaceInfoUseCase,
     GetWorkspaceUseCase,
     JoinWorkspaceUseCase,
@@ -30,19 +36,21 @@ router = APIRouter(prefix="/api/v1/workspaces", tags=["Workspaces"])
 
 @router.get(
     "",
+    response_model=DataResponse[WorkspaceListResponseDTO],
     summary="List all workspaces for current user",
 )
 @inject
 async def list_workspaces(
     current_user: CurrentUser,
     use_case: FromDishka[ListUserWorkspacesUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceListResponseDTO]:
     result = await use_case.execute(str(current_user.id))
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.post(
     "",
+    response_model=DataResponse[WorkspaceResponseDTO],
     status_code=status.HTTP_201_CREATED,
     summary="Create a new workspace",
 )
@@ -52,7 +60,7 @@ async def create_workspace(
     use_case: FromDishka[CreateWorkspaceUseCase],
     name: str = Form(...),
     image: UploadFile | None = File(None),
-) -> dict:
+) -> DataResponse[WorkspaceResponseDTO]:
     image_data = image.file if image else None
     image_filename = image.filename if image else None
     content_type = image.content_type if image else None
@@ -64,11 +72,12 @@ async def create_workspace(
         image_filename=image_filename,
         content_type=content_type,
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.get(
     "/{workspace_id}",
+    response_model=DataResponse[WorkspaceResponseDTO],
     summary="Get single workspace details",
 )
 @inject
@@ -76,16 +85,17 @@ async def get_workspace(
     workspace_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[GetWorkspaceUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceResponseDTO]:
     result = await use_case.execute(
         workspace_id=workspace_id,
         user_id=str(current_user.id),
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.get(
     "/{workspace_id}/info",
+    response_model=DataResponse[WorkspaceInfoResponseDTO],
     summary="Get public workspace info",
 )
 @inject
@@ -93,13 +103,14 @@ async def get_workspace_info(
     workspace_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[GetWorkspaceInfoUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceInfoResponseDTO]:
     result = await use_case.execute(workspace_id=workspace_id)
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.patch(
     "/{workspace_id}",
+    response_model=DataResponse[WorkspaceResponseDTO],
     summary="Update workspace",
 )
 @inject
@@ -116,7 +127,7 @@ async def update_workspace(
     zalo_room_id: str | None = Form(None),
     image: UploadFile | None = File(None),
     remove_image: bool = Form(False),
-) -> dict:
+) -> DataResponse[WorkspaceResponseDTO]:
     image_data = image.file if image else None
     image_filename = image.filename if image else None
     content_type = image.content_type if image else None
@@ -136,11 +147,12 @@ async def update_workspace(
         content_type=content_type,
         remove_image=remove_image,
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.delete(
     "/{workspace_id}",
+    response_model=DataResponse[DeletedEntityDTO],
     summary="Delete workspace",
 )
 @inject
@@ -148,16 +160,17 @@ async def delete_workspace(
     workspace_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[DeleteWorkspaceUseCase],
-) -> dict:
+) -> DataResponse[DeletedEntityDTO]:
     await use_case.execute(
         workspace_id=workspace_id,
         user_id=str(current_user.id),
     )
-    return {"data": {"id": workspace_id}}
+    return DataResponse(data=DeletedEntityDTO(id=workspace_id))
 
 
 @router.post(
     "/{workspace_id}/reset-invite-code",
+    response_model=DataResponse[WorkspaceResponseDTO],
     summary="Reset workspace invite code",
 )
 @inject
@@ -165,16 +178,17 @@ async def reset_invite_code(
     workspace_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[ResetInviteCodeUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceResponseDTO]:
     result = await use_case.execute(
         workspace_id=workspace_id,
         user_id=str(current_user.id),
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.post(
     "/{workspace_id}/join",
+    response_model=DataResponse[WorkspaceResponseDTO],
     summary="Join workspace via invite code",
 )
 @inject
@@ -183,17 +197,18 @@ async def join_workspace(
     payload: WorkspaceJoinDTO,
     current_user: CurrentUser,
     use_case: FromDishka[JoinWorkspaceUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceResponseDTO]:
     result = await use_case.execute(
         workspace_id=workspace_id,
         code=payload.code,
         user_id=str(current_user.id),
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.get(
     "/{workspace_id}/analytics",
+    response_model=DataResponse[WorkspaceAnalyticsDTO],
     summary="Get workspace analytics",
 )
 @inject
@@ -201,12 +216,12 @@ async def get_workspace_analytics(
     workspace_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[GetWorkspaceAnalyticsUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceAnalyticsDTO]:
     result = await use_case.execute(
         workspace_id=workspace_id,
         user_id=str(current_user.id),
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 # --- Workspace Labels Endpoints ---
@@ -214,6 +229,7 @@ async def get_workspace_analytics(
 
 @router.get(
     "/{workspace_id}/labels",
+    response_model=DataResponse[list[WorkspaceLabelResponseDTO]],
     summary="List workspace labels",
 )
 @inject
@@ -221,16 +237,17 @@ async def list_workspace_labels(
     workspace_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[ListWorkspaceLabelsUseCase],
-) -> dict:
+) -> DataResponse[list[WorkspaceLabelResponseDTO]]:
     result = await use_case.execute(
         workspace_id=workspace_id,
         user_id=str(current_user.id),
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.post(
     "/{workspace_id}/labels",
+    response_model=DataResponse[WorkspaceLabelResponseDTO],
     status_code=status.HTTP_201_CREATED,
     summary="Create a new workspace label",
 )
@@ -240,18 +257,19 @@ async def create_workspace_label(
     payload: WorkspaceLabelCreateDTO,
     current_user: CurrentUser,
     use_case: FromDishka[CreateWorkspaceLabelUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceLabelResponseDTO]:
     result = await use_case.execute(
         workspace_id=workspace_id,
         user_id=str(current_user.id),
         name=payload.name,
         color=payload.color,
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.patch(
     "/{workspace_id}/labels/{label_id}",
+    response_model=DataResponse[WorkspaceLabelResponseDTO],
     summary="Update a workspace label",
 )
 @inject
@@ -261,7 +279,7 @@ async def update_workspace_label(
     payload: WorkspaceLabelUpdateDTO,
     current_user: CurrentUser,
     use_case: FromDishka[UpdateWorkspaceLabelUseCase],
-) -> dict:
+) -> DataResponse[WorkspaceLabelResponseDTO]:
     result = await use_case.execute(
         workspace_id=workspace_id,
         label_id=label_id,
@@ -269,11 +287,12 @@ async def update_workspace_label(
         name=payload.name,
         color=payload.color,
     )
-    return {"data": result}
+    return DataResponse(data=result)
 
 
 @router.delete(
     "/{workspace_id}/labels/{label_id}",
+    response_model=DataResponse[DeletedEntityDTO],
     summary="Delete a workspace label",
 )
 @inject
@@ -282,10 +301,10 @@ async def delete_workspace_label(
     label_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[DeleteWorkspaceLabelUseCase],
-) -> dict:
+) -> DataResponse[DeletedEntityDTO]:
     await use_case.execute(
         workspace_id=workspace_id,
         label_id=label_id,
         user_id=str(current_user.id),
     )
-    return {"data": {"id": label_id}}
+    return DataResponse(data=DeletedEntityDTO(id=label_id))

@@ -1,13 +1,16 @@
-import { parseAsString, parseAsStringEnum, useQueryStates } from 'nuqs';
+import { parseAsArrayOf, parseAsBoolean, parseAsString, parseAsStringEnum, useQueryStates } from 'nuqs';
 
-import { TaskStatus } from '@/features/tasks/types';
+import { TaskPriority, TaskStatus } from '@/features/tasks/types';
 
 export const useTaskFilters = () => {
   return useQueryStates({
     projectId: parseAsString,
-    status: parseAsStringEnum(Object.values(TaskStatus)),
-    assigneeId: parseAsString,
+    status: parseAsArrayOf(parseAsStringEnum(Object.values(TaskStatus))),
+    priority: parseAsArrayOf(parseAsStringEnum(Object.values(TaskPriority))),
+    assigneeId: parseAsArrayOf(parseAsString),
+    labels: parseAsArrayOf(parseAsString),
     search: parseAsString,
     dueDate: parseAsString,
+    includeArchived: parseAsBoolean.withDefault(false),
   });
 };

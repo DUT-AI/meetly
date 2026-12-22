@@ -3,35 +3,32 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from modules.identity.client.manage_client import ManageClient
-from modules.identity.dtos.user_dtos import UserProfileDetailDTO
-from modules.members.domain.entities import MemberEntity
-from modules.members.domain.enums import MemberRole
-from modules.members.domain.interfaces import IMemberRepository
-from modules.notifications.dispatcher import NotificationDispatcher
-from modules.notifications.services.discord_service import DiscordService
-from modules.notifications.services.zalo_bot_client import ZaloBotClient
-from modules.projects.domain.interfaces import IProjectRepository
-from modules.tasks.domain.enums import TaskStatus
+from modules.identity.contracts import IIdentityGateway, UserProfileDetailDTO
+from modules.members.contracts import IMemberGateway, MemberEntity, MemberRole
+from modules.notifications.contracts import (
+    INotificationGateway,
+    RoomNotificationMessage,
+)
+from modules.projects.contracts import IProjectGateway
+from modules.tasks.contracts import TaskStatus
 from modules.tasks.use_cases.task_use_cases import (
     _dispatch_task_status_notifications,
 )
-from modules.workspaces.domain.entities import WorkspaceEntity
-from modules.workspaces.domain.interfaces import IWorkspaceRepository
+from modules.workspaces.contracts import IWorkspaceReader, WorkspaceEntity
+
+FIXED_NOW = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 
 
 @pytest.mark.asyncio
 async def test_dispatch_when_all_notifications_enabled() -> None:
     # Arrange
-    workspace_repo = AsyncMock(spec=IWorkspaceRepository)
-    project_repo = AsyncMock(spec=IProjectRepository)
-    member_repo = AsyncMock(spec=IMemberRepository)
-    manage_client = AsyncMock(spec=ManageClient)
-    notification_dispatcher = AsyncMock(spec=NotificationDispatcher)
-    discord_service = AsyncMock(spec=DiscordService)
-    zalo_client = AsyncMock(spec=ZaloBotClient)
+    workspace_repo = AsyncMock(spec=IWorkspaceReader)
+    project_repo = AsyncMock(spec=IProjectGateway)
+    member_repo = AsyncMock(spec=IMemberGateway)
+    manage_client = AsyncMock(spec=IIdentityGateway)
+    notification_dispatcher = AsyncMock(spec=INotificationGateway)
 
-    now = datetime.now(UTC)
+    now = FIXED_NOW
     workspace = WorkspaceEntity(
         id="ws_1",
         name="Phòng Kỹ Thuật",
@@ -94,8 +91,6 @@ async def test_dispatch_when_all_notifications_enabled() -> None:
         member_repo=member_repo,
         manage_client=manage_client,
         notification_dispatcher=notification_dispatcher,
-        discord_service=discord_service,
-        zalo_client=zalo_client,
         workspace_id="ws_1",
         project_id="proj_1",
         task_id="task_1",
@@ -122,25 +117,24 @@ async def test_dispatch_when_all_notifications_enabled() -> None:
         assert msg.channels == ["website", "web_push", "discord", "zalo"]
         assert "Done" in msg.title
 
-    # 2. Check Discord room notification was called
-    discord_service.send_message_to_channel.assert_awaited_once()
-
-    # 3. Check Zalo room notification was called
-    zalo_client.send_message.assert_awaited_once()
+    # 2. Check room notification was dispatched with both Discord and Zalo rooms
+    notification_dispatcher.dispatch_room.assert_awaited_once()
+    room_msg = notification_dispatcher.dispatch_room.await_args.args[0]
+    assert isinstance(room_msg, RoomNotificationMessage)
+    assert room_msg.discord_room_id == "discord_room_999"
+    assert room_msg.zalo_room_id == "zalo_group_888"
 
 
 @pytest.mark.asyncio
 async def test_dispatch_when_all_notifications_disabled() -> None:
     # Arrange: All toggles False
-    workspace_repo = AsyncMock(spec=IWorkspaceRepository)
-    project_repo = AsyncMock(spec=IProjectRepository)
-    member_repo = AsyncMock(spec=IMemberRepository)
-    manage_client = AsyncMock(spec=ManageClient)
-    notification_dispatcher = AsyncMock(spec=NotificationDispatcher)
-    discord_service = AsyncMock(spec=DiscordService)
-    zalo_client = AsyncMock(spec=ZaloBotClient)
+    workspace_repo = AsyncMock(spec=IWorkspaceReader)
+    project_repo = AsyncMock(spec=IProjectGateway)
+    member_repo = AsyncMock(spec=IMemberGateway)
+    manage_client = AsyncMock(spec=IIdentityGateway)
+    notification_dispatcher = AsyncMock(spec=INotificationGateway)
 
-    now = datetime.now(UTC)
+    now = FIXED_NOW
     workspace = WorkspaceEntity(
         id="ws_1",
         name="Phòng Kỹ Thuật",
@@ -164,8 +158,6 @@ async def test_dispatch_when_all_notifications_disabled() -> None:
         member_repo=member_repo,
         manage_client=manage_client,
         notification_dispatcher=notification_dispatcher,
-        discord_service=discord_service,
-        zalo_client=zalo_client,
         workspace_id="ws_1",
         project_id="proj_1",
         task_id="task_1",
@@ -181,22 +173,19 @@ async def test_dispatch_when_all_notifications_disabled() -> None:
 
     # Assert
     notification_dispatcher.dispatch.assert_not_awaited()
-    discord_service.send_message_to_channel.assert_not_awaited()
-    zalo_client.send_message.assert_not_awaited()
+    notification_dispatcher.dispatch_room.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_dispatch_when_only_discord_enabled() -> None:
     # Arrange: Only Discord enabled, in-app and Zalo disabled
-    workspace_repo = AsyncMock(spec=IWorkspaceRepository)
-    project_repo = AsyncMock(spec=IProjectRepository)
-    member_repo = AsyncMock(spec=IMemberRepository)
-    manage_client = AsyncMock(spec=ManageClient)
-    notification_dispatcher = AsyncMock(spec=NotificationDispatcher)
-    discord_service = AsyncMock(spec=DiscordService)
-    zalo_client = AsyncMock(spec=ZaloBotClient)
+    workspace_repo = AsyncMock(spec=IWorkspaceReader)
+    project_repo = AsyncMock(spec=IProjectGateway)
+    member_repo = AsyncMock(spec=IMemberGateway)
+    manage_client = AsyncMock(spec=IIdentityGateway)
+    notification_dispatcher = AsyncMock(spec=INotificationGateway)
 
-    now = datetime.now(UTC)
+    now = FIXED_NOW
     workspace = WorkspaceEntity(
         id="ws_1",
         name="Phòng Kỹ Thuật",
@@ -237,8 +226,6 @@ async def test_dispatch_when_only_discord_enabled() -> None:
         member_repo=member_repo,
         manage_client=manage_client,
         notification_dispatcher=notification_dispatcher,
-        discord_service=discord_service,
-        zalo_client=zalo_client,
         workspace_id="ws_1",
         project_id="proj_1",
         task_id="task_1",
@@ -258,18 +245,18 @@ async def test_dispatch_when_only_discord_enabled() -> None:
     msg = notification_dispatcher.dispatch.await_args.args[0]
     assert msg.channels == ["discord"]
 
-    # 2. Discord room called
-    discord_service.send_message_to_channel.assert_awaited_once()
-
-    # 3. Zalo room NOT called
-    zalo_client.send_message.assert_not_awaited()
+    # 2. Room notification has Discord enabled and Zalo disabled
+    notification_dispatcher.dispatch_room.assert_awaited_once()
+    room_msg = notification_dispatcher.dispatch_room.await_args.args[0]
+    assert isinstance(room_msg, RoomNotificationMessage)
+    assert room_msg.discord_room_id == "discord_room_999"
+    assert room_msg.zalo_room_id is None
 
 
 @pytest.mark.asyncio
 async def test_bulk_update_tasks_mixed_workspaces_rejected() -> None:
     from core.exceptions import BadRequestException
-    from modules.tasks.domain.entities import TaskEntity
-    from modules.tasks.domain.enums import TaskPriority
+    from modules.tasks.contracts import TaskEntity, TaskPriority
     from modules.tasks.dtos.task_dtos import TaskBulkItemDTO
     from modules.tasks.use_cases.task_use_cases import BulkUpdateTasksUseCase
 
@@ -279,8 +266,6 @@ async def test_bulk_update_tasks_mixed_workspaces_rejected() -> None:
     project_repo = AsyncMock()
     manage_client = AsyncMock()
     notification_dispatcher = AsyncMock()
-    discord_service = AsyncMock()
-    zalo_client = AsyncMock()
 
     use_case = BulkUpdateTasksUseCase(
         task_repo=task_repo,
@@ -289,11 +274,9 @@ async def test_bulk_update_tasks_mixed_workspaces_rejected() -> None:
         project_repo=project_repo,
         manage_client=manage_client,
         notification_dispatcher=notification_dispatcher,
-        discord_service=discord_service,
-        zalo_client=zalo_client,
     )
 
-    now = datetime.now(UTC)
+    now = FIXED_NOW
     # Task 1 in ws_1
     t1 = TaskEntity(
         id="t1",
@@ -338,8 +321,12 @@ async def test_bulk_update_tasks_mixed_workspaces_rejected() -> None:
     )
 
     items = [
-        TaskBulkItemDTO(id="t1", status=TaskStatus.IN_PROGRESS, position=1000),
-        TaskBulkItemDTO(id="t2", status=TaskStatus.IN_PROGRESS, position=2000),
+        TaskBulkItemDTO.model_validate(
+            {"$id": "t1", "status": TaskStatus.IN_PROGRESS, "position": 1000}
+        ),
+        TaskBulkItemDTO.model_validate(
+            {"$id": "t2", "status": TaskStatus.IN_PROGRESS, "position": 2000}
+        ),
     ]
 
     with pytest.raises(
@@ -349,9 +336,9 @@ async def test_bulk_update_tasks_mixed_workspaces_rejected() -> None:
 
 
 def test_workspace_response_dto_from_entity_preserves_settings() -> None:
-    from modules.workspaces.dtos.workspace_dtos import WorkspaceResponseDTO
+    from modules.workspaces.contracts import WorkspaceResponseDTO
 
-    now = datetime.now(UTC)
+    now = FIXED_NOW
     entity = WorkspaceEntity(
         id="ws_test",
         name="Test WS",

@@ -1,6 +1,7 @@
 from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from modules.workspaces.contracts import IWorkspaceReader
 from modules.workspaces.domain.interfaces import (
     IWorkspaceLabelRepository,
     IWorkspaceRepository,
@@ -12,7 +13,6 @@ from modules.workspaces.use_cases import (
     CreateWorkspaceUseCase,
     DeleteWorkspaceLabelUseCase,
     DeleteWorkspaceUseCase,
-    GetWorkspaceAnalyticsUseCase,
     GetWorkspaceInfoUseCase,
     GetWorkspaceUseCase,
     JoinWorkspaceUseCase,
@@ -34,6 +34,10 @@ class WorkspaceProvider(Provider):
         return SqlWorkspaceRepository(session)
 
     @provide
+    def get_workspace_reader(self, repo: IWorkspaceRepository) -> IWorkspaceReader:
+        return repo
+
+    @provide
     def get_workspace_label_repository(
         self, session: AsyncSession
     ) -> IWorkspaceLabelRepository:
@@ -47,7 +51,6 @@ class WorkspaceProvider(Provider):
     delete_workspace_uc = provide(DeleteWorkspaceUseCase)
     reset_invite_code_uc = provide(ResetInviteCodeUseCase)
     join_workspace_uc = provide(JoinWorkspaceUseCase)
-    get_workspace_analytics_uc = provide(GetWorkspaceAnalyticsUseCase)
     list_workspace_labels_uc = provide(ListWorkspaceLabelsUseCase)
     create_workspace_label_uc = provide(CreateWorkspaceLabelUseCase)
     update_workspace_label_uc = provide(UpdateWorkspaceLabelUseCase)

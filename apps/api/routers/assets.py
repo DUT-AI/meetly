@@ -1,5 +1,6 @@
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
+from loguru import logger
 
 from apps.api.deps.auth import CurrentUser
 from modules.assets.dtos.asset_dtos import (
@@ -14,6 +15,7 @@ from modules.assets.use_cases import (
     ListEntityAssetsUseCase,
     UploadAssetUseCase,
 )
+from modules.tasks.domain.interfaces import ITaskActivityRepository
 
 router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}/assets", tags=["Assets"])
 
@@ -29,6 +31,7 @@ async def upload_asset(
     workspace_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[UploadAssetUseCase],
+    activity_repo: FromDishka[ITaskActivityRepository],
     file: UploadFile = File(...),
     entity_type: str = Form(
         ..., description="Entity type: TASK, TASK_COMMENT, PROJECT, WORKSPACE"
@@ -60,6 +63,23 @@ async def upload_asset(
         mime_type=file.content_type or "application/octet-stream",
         uploaded_by=str(current_user.id),
     )
+
+    if asset.entity_type.upper() == "TASK":
+        try:
+            await activity_repo.create_many(
+                [
+                    (
+                        asset.entity_id,
+                        asset.workspace_id,
+                        str(current_user.id),
+                        "attachment_added",
+                        None,
+                        asset.file_name,
+                    )
+                ]
+            )
+        except Exception as exc:
+            logger.warning(f"Failed to record attachment_added activity: {exc}")
 
     return AssetResponseDTO(
         id=asset.id,
@@ -188,8 +208,27 @@ async def delete_asset(
     asset_id: str,
     current_user: CurrentUser,
     use_case: FromDishka[DeleteAssetUseCase],
+    get_use_case: FromDishka[GetAssetUseCase],
+    activity_repo: FromDishka[ITaskActivityRepository],
 ) -> dict:
+    asset = await get_use_case.execute(asset_id=asset_id)
     success = await use_case.execute(
         asset_id=asset_id, current_user_id=str(current_user.id)
     )
+    if success and asset.entity_type.upper() == "TASK":
+        try:
+            await activity_repo.create_many(
+                [
+                    (
+                        asset.entity_id,
+                        asset.workspace_id,
+                        str(current_user.id),
+                        "attachment_removed",
+                        asset.file_name,
+                        None,
+                    )
+                ]
+            )
+        except Exception as exc:
+            logger.warning(f"Failed to record attachment_removed activity: {exc}")
     return {"success": success, "id": asset_id}

@@ -1,9 +1,10 @@
 import asyncio
 import time
+
 from loguru import logger
 
 from core.config.notification import notification_settings
-from modules.identity.dtos.user_dtos import UserProfileDetailDTO
+from modules.identity.contracts import UserProfileDetailDTO
 from modules.notifications.domain.entities import NotificationMessage
 from modules.notifications.domain.interfaces import INotificationChannel
 from modules.notifications.repository.push_subscription_repository import (
@@ -73,7 +74,9 @@ class WebPushChannel(INotificationChannel):
                 return success
 
             loop = asyncio.get_running_loop()
-            tasks = [loop.run_in_executor(None, _send_sync, sub) for sub in subscriptions]
+            tasks = [
+                loop.run_in_executor(None, _send_sync, sub) for sub in subscriptions
+            ]
             results = await asyncio.gather(*tasks, return_exceptions=True)
 
             # Cleanup expired/invalid subscriptions
@@ -93,4 +96,3 @@ class WebPushChannel(INotificationChannel):
                 f"[WebPushChannel] Failed to dispatch push for user {recipient.id}: {exc}"
             )
             return False
-

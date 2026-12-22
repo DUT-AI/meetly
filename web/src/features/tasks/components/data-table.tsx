@@ -1,11 +1,11 @@
 'use client';
 
 import { type ColumnDef, type ColumnFiltersState, type RowData, type SortingState, useTable } from '@tanstack/react-table';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useTaskPeek } from '@/features/tasks/hooks/use-task-peek';
 
 import { type DataTableFeatures, features } from './data-table-features';
 
@@ -16,7 +16,7 @@ interface DataTableProps<TData extends RowData> {
 }
 
 export function DataTable<TData extends RowData>({ columns, data, onRowClick }: DataTableProps<TData>) {
-  const router = useRouter();
+  const { open: openPeek } = useTaskPeek();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
@@ -47,13 +47,28 @@ export function DataTable<TData extends RowData>({ columns, data, onRowClick }: 
     if (onRowClick) {
       onRowClick(rowData);
     } else {
-      // Default task navigation if rowData has workspaceId and id
       const item = rowData as any;
       const workspaceId = item.workspaceId || item.workspace_id || (item.workspace && (item.workspace.$id || item.workspace.id));
       const taskId = item.$id || item.id;
-      if (workspaceId && taskId) {
-        router.push(`/workspaces/${workspaceId}/tasks/${taskId}`);
+      if (!taskId) return;
+
+      if ((e.metaKey || e.ctrlKey) && workspaceId) {
+        window.open(`/workspaces/${workspaceId}/tasks/${taskId}`, '_blank', 'noopener,noreferrer');
+        return;
       }
+
+      openPeek(taskId);
+    }
+  };
+
+  const handleRowAuxClick = (e: React.MouseEvent, rowData: TData) => {
+    if (e.button !== 1 || onRowClick) return;
+    const item = rowData as any;
+    const workspaceId = item.workspaceId || item.workspace_id || (item.workspace && (item.workspace.$id || item.workspace.id));
+    const taskId = item.$id || item.id;
+    if (workspaceId && taskId) {
+      e.preventDefault();
+      window.open(`/workspaces/${workspaceId}/tasks/${taskId}`, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -78,6 +93,7 @@ export function DataTable<TData extends RowData>({ columns, data, onRowClick }: 
                   key={row.id}
                   data-state={row.getIsSelected() && 'selected'}
                   onClick={(e) => handleRowClick(e, row.original)}
+                  onAuxClick={(e) => handleRowAuxClick(e, row.original)}
                   className="cursor-pointer transition hover:bg-muted/50"
                 >
                   {row.getVisibleCells().map((cell) => (
