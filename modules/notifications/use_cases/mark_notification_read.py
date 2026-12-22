@@ -1,3 +1,4 @@
+from core.utils.html import html_to_plain_text
 from modules.notifications.domain.interfaces import INotificationRepository
 from modules.notifications.dtos.notification_dtos import NotificationResponseDTO
 
@@ -25,7 +26,7 @@ class MarkNotificationReadUseCase:
             workspace_id=entity.workspace_id,
             type=entity.type,
             title=entity.title,
-            content=entity.content,
+            content=html_to_plain_text(entity.content),
             entity_type=entity.entity_type,
             entity_id=entity.entity_id,
             action_url=entity.action_url,

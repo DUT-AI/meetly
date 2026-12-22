@@ -1,6 +1,7 @@
 from loguru import logger
 
 from core.exceptions import ForbiddenException, NotFoundException
+from core.utils.html import html_to_plain_text
 from modules.identity.contracts import IIdentityGateway
 from modules.members.contracts import IMemberGateway
 from modules.notifications.contracts import INotificationGateway, NotificationMessage
@@ -133,6 +134,7 @@ class CreateTaskCommentUseCase:
         )
         notified_user_ids = set()
         action_url = f"/workspaces/{task.workspace_id}/tasks/{task.id}"
+        notification_preview = html_to_plain_text(clean_content, max_length=200)
 
         for mentioned_id in clean_mentions:
             title = f"{user_name or 'Đồng nghiệp'} đã nhắc đến bạn trong một bình luận"
@@ -140,8 +142,7 @@ class CreateTaskCommentUseCase:
                 recipient_user_id=str(mentioned_id),
                 event_type="task_comment_mention",
                 title=title,
-                content=clean_content[:200]
-                + ("..." if len(clean_content) > 200 else ""),
+                content=notification_preview,
                 action_url=action_url,
                 actor_id=user_id,
                 actor_name=user_name,
@@ -164,8 +165,7 @@ class CreateTaskCommentUseCase:
                     recipient_user_id=str(assignee_member.user_id),
                     event_type="task_new_comment",
                     title=f"{user_name or 'Đồng nghiệp'} đã bình luận về công việc của bạn",
-                    content=clean_content[:200]
-                    + ("..." if len(clean_content) > 200 else ""),
+                    content=notification_preview,
                     action_url=action_url,
                     actor_id=user_id,
                     actor_name=user_name,

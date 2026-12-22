@@ -1,3 +1,4 @@
+from core.utils.html import html_to_plain_text
 from modules.notifications.domain.interfaces import INotificationRepository
 from modules.notifications.dtos.notification_dtos import (
     NotificationListResponseDTO,
@@ -37,7 +38,7 @@ class ListNotificationsUseCase:
                     workspace_id=n.workspace_id,
                     type=n.type,
                     title=n.title,
-                    content=n.content,
+                    content=html_to_plain_text(n.content),
                     entity_type=n.entity_type,
                     entity_id=n.entity_id,
                     action_url=n.action_url,
