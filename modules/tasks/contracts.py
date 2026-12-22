@@ -11,7 +11,12 @@ from typing import Protocol
 
 from modules.tasks.domain.entities import TaskEntity
 from modules.tasks.domain.enums import TaskPriority, TaskStatus
-from modules.tasks.dtos.task_dtos import TaskListResponseDTO, TaskResponseDTO
+from modules.tasks.dtos.comment_dtos import TaskCommentResponseDTO
+from modules.tasks.dtos.task_dtos import (
+    PopulatedTaskResponseDTO,
+    TaskListResponseDTO,
+    TaskResponseDTO,
+)
 
 
 class ITaskGateway(Protocol):
@@ -107,10 +112,56 @@ class ITaskLister(Protocol):
     ) -> TaskListResponseDTO: ...
 
 
+class ITaskGetter(Protocol):
+    """Application-level contract for fetching a single populated task."""
+
+    async def execute(
+        self, task_id: str, user_id: str
+    ) -> PopulatedTaskResponseDTO: ...
+
+
+class ITaskUpdater(Protocol):
+    """Application-level contract for updating a task with activity log & notifications."""
+
+    async def execute(
+        self,
+        task_id: str,
+        user_id: str,
+        name: str | None = None,
+        status: TaskStatus | None = None,
+        priority: TaskPriority | None = None,
+        labels: list[str] | None = None,
+        project_id: str | None = None,
+        assignee_ids: list[str] | None = None,
+        start_date: datetime | None = None,
+        due_date: datetime | None = None,
+        clear_due_date: bool = False,
+        archived: bool | None = None,
+        description: str | None = None,
+    ) -> TaskResponseDTO: ...
+
+
+class ITaskCommentCreator(Protocol):
+    """Application-level contract for creating a task comment with notifications."""
+
+    async def execute(
+        self,
+        task_id: str,
+        user_id: str,
+        content: str,
+        mentions: list[str] | None = None,
+    ) -> TaskCommentResponseDTO: ...
+
+
 __all__ = [
+    "ITaskCommentCreator",
     "ITaskCreator",
     "ITaskGateway",
+    "ITaskGetter",
     "ITaskLister",
+    "ITaskUpdater",
+    "PopulatedTaskResponseDTO",
+    "TaskCommentResponseDTO",
     "TaskEntity",
     "TaskListResponseDTO",
     "TaskPriority",

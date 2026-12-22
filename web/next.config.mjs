@@ -40,6 +40,7 @@ const nextConfig = {
   async rewrites() {
     const internalApiUrl = process.env.INTERNAL_API_URL || 'http://api:8000/api/v1';
     const apiHost = internalApiUrl.replace(/\/api\/v1\/?$/, '');
+    const mcpHost = (process.env.INTERNAL_MCP_URL || 'http://mcp:8002').replace(/\/$/, '');
     return [
       {
         source: '/meetly/api/:path*',
@@ -63,19 +64,19 @@ const nextConfig = {
       },
       {
         source: '/mcp',
-        destination: `${apiHost}/mcp`,
+        destination: `${mcpHost}/mcp`,
       },
       {
         source: '/.well-known/:path*',
-        destination: `${apiHost}/.well-known/:path*`,
+        destination: `${mcpHost}/.well-known/:path*`,
       },
       {
         source: '/oauth/token',
-        destination: `${apiHost}/oauth/token`,
+        destination: `${mcpHost}/oauth/token`,
       },
       {
         source: '/oauth/register',
-        destination: `${apiHost}/oauth/register`,
+        destination: `${mcpHost}/oauth/register`,
       },
     ];
   },

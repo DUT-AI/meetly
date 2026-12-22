@@ -5,7 +5,14 @@ from modules.identity.contracts import IIdentityGateway
 from modules.members.contracts import IMemberGateway
 from modules.notifications.contracts import INotificationGateway
 from modules.projects.contracts import IProjectGateway
-from modules.tasks.contracts import ITaskCreator, ITaskGateway, ITaskLister
+from modules.tasks.contracts import (
+    ITaskCommentCreator,
+    ITaskCreator,
+    ITaskGateway,
+    ITaskGetter,
+    ITaskLister,
+    ITaskUpdater,
+)
 from modules.tasks.domain.interfaces import (
     ITaskActivityRepository,
     ITaskCommentRepository,
@@ -84,6 +91,20 @@ class TaskProvider(Provider):
 
     @provide
     def get_task_lister(self, uc: ListTasksUseCase) -> ITaskLister:
+        return uc
+
+    @provide
+    def get_task_getter(self, uc: GetTaskUseCase) -> ITaskGetter:
+        return uc
+
+    @provide
+    def get_task_updater(self, uc: UpdateTaskUseCase) -> ITaskUpdater:
+        return uc
+
+    @provide
+    def get_task_comment_creator(
+        self, uc: CreateTaskCommentUseCase
+    ) -> ITaskCommentCreator:
         return uc
 
     list_my_global_tasks_uc = provide(ListMyGlobalTasksUseCase)

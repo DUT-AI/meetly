@@ -175,3 +175,97 @@ class McpCreateTasksBatchOutputDTO(BaseModel):
     succeeded_count: int
     failed_count: int
     results: list[McpBatchTaskItemResultDTO]
+
+
+class McpGetTaskInputDTO(BaseModel):
+    task_id: str = Field(..., min_length=1, description="Mã định danh task (ULID).")
+
+
+class McpTaskDetailDTO(BaseModel):
+    id: str
+    identifier: str | None = None
+    name: str
+    description: str | None = None
+    status: TaskStatus
+    priority: TaskPriority
+    labels: list[str] = Field(default_factory=list)
+    workspace_id: str
+    project_id: str
+    project_name: str | None = None
+    assignee_ids: list[str] = Field(default_factory=list)
+    assignee_names: list[str] = Field(default_factory=list)
+    start_date: datetime | None = None
+    due_date: datetime | None = None
+    archived_at: datetime | None = None
+    url: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class McpUpdateTaskInputDTO(BaseModel):
+    task_id: str = Field(..., min_length=1, description="Mã định danh task cần sửa.")
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=10000)
+    status: TaskStatus | None = None
+    priority: TaskPriority | None = None
+    labels: list[str] | None = Field(default=None, max_length=20)
+    due_date: str | None = Field(
+        default=None,
+        description="Hạn hoàn thành mới theo chuẩn ISO-8601.",
+    )
+    clear_due_date: bool = Field(
+        default=False,
+        description="Đặt true để xóa hạn hoàn thành hiện tại.",
+    )
+    assignee_ids: list[str] | None = Field(
+        default=None,
+        description="Danh sách member_id mới (ghi đè danh sách người thực hiện hiện tại).",
+    )
+    archived: bool | None = Field(
+        default=None,
+        description="true để lưu trữ task, false để khôi phục.",
+    )
+
+    @field_validator("name")
+    @classmethod
+    def validate_optional_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Tiêu đề task không được để trống.")
+        if len(cleaned) > 255:
+            raise ValueError("Tiêu đề task không được vượt quá 255 ký tự.")
+        return cleaned
+
+
+class McpAddCommentInputDTO(BaseModel):
+    task_id: str = Field(..., min_length=1, description="Mã định danh task cần bình luận.")
+    content: str = Field(
+        ...,
+        min_length=1,
+        max_length=5000,
+        description="Nội dung bình luận (plain text hoặc HTML đơn giản).",
+    )
+    mentions: list[str] = Field(
+        default_factory=list,
+        description="Danh sách user_id được nhắc đến trong bình luận.",
+    )
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Nội dung bình luận không được để trống.")
+        return cleaned
+
+
+class McpCommentResultDTO(BaseModel):
+    id: str
+    task_id: str
+    user_id: str
+    author_name: str
+    content: str
+    created_at: datetime
+    task_url: str | None = None

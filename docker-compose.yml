@@ -67,16 +67,43 @@ services:
       - "traefik.http.routers.meetly-api-docs.entrypoints=web"
       - "traefik.http.routers.meetly-api-docs.priority=20"
       - "traefik.http.routers.meetly-api-docs.service=meetly-api"
-      # Remote MCP & OAuth 2.1 router (/mcp, /.well-known/*, /oauth/token, /oauth/register)
-      - "traefik.http.routers.meetly-mcp.rule=Path(`/mcp`) || PathPrefix(`/mcp/`) || PathPrefix(`/.well-known/`) || Path(`/oauth/token`) || Path(`/oauth/register`)"
-      - "traefik.http.routers.meetly-mcp.entrypoints=web"
-      - "traefik.http.routers.meetly-mcp.priority=25"
-      - "traefik.http.routers.meetly-mcp.service=meetly-api"
       # Service definition & healthcheck
       - "traefik.http.services.meetly-api.loadbalancer.server.port=8000"
       - "traefik.http.services.meetly-api.loadbalancer.healthcheck.path=/health"
       - "traefik.http.services.meetly-api.loadbalancer.healthcheck.interval=5s"
       - "traefik.http.services.meetly-api.loadbalancer.healthcheck.timeout=2s"
+
+  mcp:
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    container_name: meetly-mcp
+    restart: always
+    ports:
+      - "${MCP_PORT:-8002}:8002"
+    env_file:
+      - ./.env
+    environment:
+      - REDIS_URL=${DOCKER_REDIS_URL:-redis://redis:6379/0}
+    networks:
+      - meetly-net
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.constraint-label=meetly"
+      # Standalone Remote MCP & OAuth 2.1 router
+      - "traefik.http.routers.meetly-mcp.rule=Path(`/mcp`) || PathPrefix(`/mcp/`) || PathPrefix(`/.well-known/`) || Path(`/oauth/token`) || Path(`/oauth/register`)"
+      - "traefik.http.routers.meetly-mcp.entrypoints=web"
+      - "traefik.http.routers.meetly-mcp.priority=25"
+      - "traefik.http.routers.meetly-mcp.service=meetly-mcp"
+      - "traefik.http.services.meetly-mcp.loadbalancer.server.port=8002"
+      - "traefik.http.services.meetly-mcp.loadbalancer.healthcheck.path=/health"
+      - "traefik.http.services.meetly-mcp.loadbalancer.healthcheck.interval=5s"
+      - "traefik.http.services.meetly-mcp.loadbalancer.healthcheck.timeout=2s"
 
   worker:
     build:
@@ -167,8 +194,9 @@ services:
       - meetly-net
     depends_on:
       - api
+      - mcp
       - web
-      
+
   discord-bot:
     build:
       context: ./apps/discord-bot

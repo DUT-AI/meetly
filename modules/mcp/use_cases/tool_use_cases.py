@@ -3,17 +3,20 @@ from datetime import UTC, datetime
 from loguru import logger
 
 from core.config.notification import notification_settings
-from core.exceptions import ForbiddenException
+from core.exceptions import ForbiddenException, NotFoundException
 from modules.identity.contracts import IIdentityGateway
 from modules.mcp.domain.enums import McpAuditStatus, McpErrorCode
 from modules.mcp.domain.interfaces import IMcpAuditRepository
 from modules.mcp.dtos.tool_dtos import (
     MAX_BATCH_TASKS,
+    McpAddCommentInputDTO,
     McpBatchTaskItemResultDTO,
+    McpCommentResultDTO,
     McpCreateTaskInputDTO,
     McpCreateTasksBatchInputDTO,
     McpCreateTasksBatchOutputDTO,
     McpErrorDTO,
+    McpGetTaskInputDTO,
     McpListMembersInputDTO,
     McpListMembersOutputDTO,
     McpListProjectsInputDTO,
@@ -23,14 +26,22 @@ from modules.mcp.dtos.tool_dtos import (
     McpProjectItemDTO,
     McpSearchTasksInputDTO,
     McpSearchTasksOutputDTO,
+    McpTaskDetailDTO,
     McpTaskResultDTO,
     McpTaskSummaryDTO,
+    McpUpdateTaskInputDTO,
     McpWorkspaceItemDTO,
 )
 from modules.mcp.services.guard_service import McpGuardService
 from modules.members.contracts import IMemberGateway
 from modules.projects.contracts import IProjectGateway
-from modules.tasks.contracts import ITaskCreator, ITaskLister
+from modules.tasks.contracts import (
+    ITaskCommentCreator,
+    ITaskCreator,
+    ITaskGetter,
+    ITaskLister,
+    ITaskUpdater,
+)
 from modules.workspaces.contracts import IWorkspaceReader
 
 
@@ -526,3 +537,226 @@ class McpCreateTasksBatchUseCase:
             )
 
         return output
+
+
+class McpGetTaskUseCase:
+    """Fetch full details of a single Meetly task with RBAC enforcement."""
+
+    def __init__(self, get_task_uc: ITaskGetter) -> None:
+        self.get_task_uc = get_task_uc
+
+    async def execute(
+        self, user_id: str, payload: McpGetTaskInputDTO
+    ) -> McpTaskDetailDTO:
+        try:
+            task = await self.get_task_uc.execute(
+                task_id=payload.task_id,
+                user_id=user_id,
+            )
+        except NotFoundException as exc:
+            raise McpToolError(
+                code=McpErrorCode.TASK_NOT_FOUND,
+                field="task_id",
+                message="Không tìm thấy công việc với task_id đã cung cấp.",
+            ) from exc
+        except ForbiddenException as exc:
+            raise McpToolError(
+                code=McpErrorCode.FORBIDDEN_WORKSPACE,
+                field="task_id",
+                message="Bạn không có quyền xem công việc này.",
+            ) from exc
+
+        return McpTaskDetailDTO(
+            id=task.id,
+            identifier=task.identifier,
+            name=task.name,
+            description=task.description,
+            status=task.status,
+            priority=task.priority,
+            labels=list(task.labels or []),
+            workspace_id=task.workspace_id,
+            project_id=task.project_id,
+            project_name=task.project.name if task.project else None,
+            assignee_ids=list(task.assignee_ids or []),
+            assignee_names=[a.name for a in (task.assignees or [])],
+            start_date=task.start_date,
+            due_date=task.due_date,
+            archived_at=task.archived_at,
+            url=_build_task_url(task.workspace_id, task.id),
+            created_at=task.created_at,
+            updated_at=task.updated_at,
+        )
+
+
+class McpUpdateTaskUseCase:
+    """Update an existing task via MCP with activity logging, notifications, and audit log."""
+
+    def __init__(
+        self,
+        update_task_uc: ITaskUpdater,
+        audit_repo: IMcpAuditRepository,
+    ) -> None:
+        self.update_task_uc = update_task_uc
+        self.audit_repo = audit_repo
+
+    async def execute(
+        self,
+        user_id: str,
+        token_id: str | None,
+        payload: McpUpdateTaskInputDTO,
+    ) -> McpTaskResultDTO:
+        parsed_due_date = _parse_iso_due_date(payload.due_date)
+        try:
+            updated = await self.update_task_uc.execute(
+                task_id=payload.task_id,
+                user_id=user_id,
+                name=payload.name,
+                status=payload.status,
+                priority=payload.priority,
+                labels=payload.labels,
+                assignee_ids=payload.assignee_ids,
+                due_date=parsed_due_date,
+                clear_due_date=payload.clear_due_date,
+                archived=payload.archived,
+                description=payload.description,
+            )
+        except NotFoundException as exc:
+            await self._record_audit(
+                user_id=user_id,
+                token_id=token_id,
+                status=McpAuditStatus.FAILED,
+                task_id=payload.task_id,
+                error_code=McpErrorCode.TASK_NOT_FOUND.value,
+            )
+            raise McpToolError(
+                code=McpErrorCode.TASK_NOT_FOUND,
+                field="task_id",
+                message="Không tìm thấy công việc cần cập nhật.",
+            ) from exc
+        except ForbiddenException as exc:
+            await self._record_audit(
+                user_id=user_id,
+                token_id=token_id,
+                status=McpAuditStatus.FAILED,
+                task_id=payload.task_id,
+                error_code=McpErrorCode.FORBIDDEN_WORKSPACE.value,
+            )
+            raise McpToolError(
+                code=McpErrorCode.FORBIDDEN_WORKSPACE,
+                field="task_id",
+                message=str(exc),
+            ) from exc
+
+        await self._record_audit(
+            user_id=user_id,
+            token_id=token_id,
+            status=McpAuditStatus.SUCCESS,
+            workspace_id=updated.workspace_id,
+            project_id=updated.project_id,
+            task_id=updated.id,
+        )
+
+        return McpTaskResultDTO(
+            id=updated.id,
+            name=updated.name,
+            status=updated.status,
+            priority=updated.priority,
+            labels=list(updated.labels or []),
+            workspace_id=updated.workspace_id,
+            project_id=updated.project_id,
+            assignee_ids=list(updated.assignee_ids or []),
+            due_date=updated.due_date,
+            url=_build_task_url(updated.workspace_id, updated.id),
+            created_at=updated.created_at,
+        )
+
+    async def _record_audit(
+        self,
+        user_id: str,
+        token_id: str | None,
+        status: McpAuditStatus,
+        workspace_id: str | None = None,
+        project_id: str | None = None,
+        task_id: str | None = None,
+        error_code: str | None = None,
+    ) -> None:
+        try:
+            await self.audit_repo.create(
+                user_id=user_id,
+                token_id=token_id,
+                tool_name="update_task",
+                status=status,
+                workspace_id=workspace_id,
+                project_id=project_id,
+                task_id=task_id,
+                error_code=error_code,
+            )
+        except Exception as exc:
+            logger.warning(f"[MCP] Failed to write update_task audit log: {exc}")
+
+
+class McpAddCommentUseCase:
+    """Add a comment to a task via MCP with notifications and audit log."""
+
+    def __init__(
+        self,
+        create_comment_uc: ITaskCommentCreator,
+        get_task_uc: ITaskGetter,
+        audit_repo: IMcpAuditRepository,
+    ) -> None:
+        self.create_comment_uc = create_comment_uc
+        self.get_task_uc = get_task_uc
+        self.audit_repo = audit_repo
+
+    async def execute(
+        self,
+        user_id: str,
+        token_id: str | None,
+        payload: McpAddCommentInputDTO,
+    ) -> McpCommentResultDTO:
+        try:
+            task = await self.get_task_uc.execute(
+                task_id=payload.task_id,
+                user_id=user_id,
+            )
+            comment = await self.create_comment_uc.execute(
+                task_id=payload.task_id,
+                user_id=user_id,
+                content=payload.content,
+                mentions=payload.mentions,
+            )
+        except NotFoundException as exc:
+            raise McpToolError(
+                code=McpErrorCode.TASK_NOT_FOUND,
+                field="task_id",
+                message="Không tìm thấy công việc để bình luận.",
+            ) from exc
+        except ForbiddenException as exc:
+            raise McpToolError(
+                code=McpErrorCode.FORBIDDEN_WORKSPACE,
+                field="task_id",
+                message="Bạn không có quyền bình luận trên công việc này.",
+            ) from exc
+
+        try:
+            await self.audit_repo.create(
+                user_id=user_id,
+                token_id=token_id,
+                tool_name="add_comment",
+                status=McpAuditStatus.SUCCESS,
+                workspace_id=task.workspace_id,
+                project_id=task.project_id,
+                task_id=task.id,
+            )
+        except Exception as exc:
+            logger.warning(f"[MCP] Failed to write add_comment audit log: {exc}")
+
+        return McpCommentResultDTO(
+            id=comment.id,
+            task_id=comment.task_id,
+            user_id=comment.user_id,
+            author_name=comment.user.name if comment.user else user_id,
+            content=comment.content,
+            created_at=comment.created_at,
+            task_url=_build_task_url(task.workspace_id, task.id),
+        )

@@ -13,10 +13,13 @@ from modules.mcp.use_cases.token_use_cases import (
     RevokeMcpTokenUseCase,
 )
 from modules.mcp.use_cases.tool_use_cases import (
+    McpAddCommentUseCase,
     McpContextUseCases,
     McpCreateTasksBatchUseCase,
     McpCreateTaskUseCase,
+    McpGetTaskUseCase,
     McpSearchTasksUseCase,
+    McpUpdateTaskUseCase,
 )
 
 
@@ -47,7 +50,10 @@ class McpProvider(Provider):
 
     context_uc = provide(McpContextUseCases)
     search_tasks_uc = provide(McpSearchTasksUseCase)
+    get_task_uc = provide(McpGetTaskUseCase)
     create_task_uc = provide(McpCreateTaskUseCase)
     create_tasks_batch_uc = provide(McpCreateTasksBatchUseCase)
+    update_task_uc = provide(McpUpdateTaskUseCase)
+    add_comment_uc = provide(McpAddCommentUseCase)
 
     mcp_server_handler = provide(McpServerHandler)
